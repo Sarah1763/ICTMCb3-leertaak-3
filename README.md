@@ -1,9 +1,9 @@
-# Shuttle bus project
+# Sumo Cars
 
 
 ### Branches
 
-We gebruiken de volgende branches in GitLab:
+We gebruiken de volgende branches in Github:
 
 ```
 main              → werkende versie van gedeelde opdrachten, alleen mergen via merge request
