@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Configuratie
+// Configuration
 #define LCD_WIDTH       240
 #define LCD_HEIGHT      320
 
@@ -383,7 +383,7 @@ static uint8_t nunchuck_read(void)
     return 1;
 }
 
-// Spelbesturing
+// Gameplay
 static void update_ball(uint8_t joy_x, uint8_t joy_y)
 {
     if (joy_x < (JOY_CENTER_X - DEAD_ZONE)) {
@@ -412,6 +412,96 @@ static void update_ball(uint8_t joy_x, uint8_t joy_y)
     }
 }
 
+// IR protocol
+static void ir_init(void)
+{
+    DDRD |= (1 << DDD6);
+
+    TCCR0A = 0;
+    TCCR0B = 0;
+    TCNT0 = 0;
+
+    OCR0A = 210;
+}
+
+static void ir_mark(uint16_t duration_us)
+{
+    TCNT0 = 0;
+    TCCR0A = (1 << WGM01) | (1 << COM0A0);
+    TCCR0B = (1 << CS00);
+
+    while (duration_us >= 1000) {
+        duration_us -= 1000;
+    }
+
+    while (duration_us >= 100) {
+        duration_us -= 100;
+    }
+
+    TCCR0B = 0;
+    TCCR0A = (1 << WGM01);
+    PORTD &= ~(1 << PORTD6);
+}
+
+static void ir_space(uint16_t duration_us)
+{
+    TCCR0B = 0;
+    TCCR0A = (1 << WGM01);
+    PORTD &= ~(1 << PORTD6);
+
+    while (duration_us >= 1000) {
+        duration_us -= 1000;
+    }
+
+    while (duration_us >= 100) {
+        duration_us -= 100;
+    }
+}
+
+static void ir_send_bit(uint8_t bit)
+{
+    ir_mark(500);
+
+    if (bit) {
+        ir_space(1500);
+    } else {
+        ir_space(500);
+    }
+}
+
+static void ir_send_byte(uint8_t value)
+{
+    for (uint8_t i = 0; i < 8; i++) {
+        ir_send_bit((value & 0x80) != 0);
+        value <<= 1;
+    }
+}
+
+static void ir_send_position(uint16_t x, uint16_t y)
+{
+    uint8_t packet[5];
+
+    packet[0] = (uint8_t)(x >> 8);
+    packet[1] = (uint8_t)x;
+    packet[2] = (uint8_t)(y >> 8);
+    packet[3] = (uint8_t)y;
+
+    packet[4] = 0xA7 ^ packet[0] ^
+                packet[1] ^ packet[2] ^ packet[3];
+
+    ir_mark(3000);
+    ir_space(1500);
+
+    ir_send_byte(0xA7);
+
+    for (uint8_t i = 0; i < 5; i++) {
+        ir_send_byte(packet[i]);
+    }
+
+    ir_mark(500);
+    ir_space(3000);
+}
+
 // Main
 int main(void)
 {
@@ -422,6 +512,7 @@ int main(void)
     uart_init();
     i2c_init();
     lcd_init();
+    ir_init();
 
     lcd_draw_ball(ball_x, ball_y, RED);
 
@@ -443,6 +534,10 @@ int main(void)
             loop_count++;
             if (loop_count >= 5) {
                 uart_print_joystick(joy_x, joy_y);
+
+                ir_send_position((uint16_t)ball_x,
+                                (uint16_t)ball_y);
+
                 loop_count = 0;
             }
         }
