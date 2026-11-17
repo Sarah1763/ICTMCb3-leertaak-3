@@ -1,0 +1,179 @@
+#include "lcd.h"
+#include "spi.h"
+#include "../config.h"
+#include <util/delay.h>
+
+static void select_lcd(void) 
+{ 
+    PORTB &= ~(1 << LCD_CS); 
+}
+
+static void deselect_lcd(void) { 
+    PORTB |= (1 << LCD_CS); 
+}
+
+static void command_data(uint8_t c, const uint8_t *d, uint8_t n)
+{
+    select_lcd();
+    PORTB &= ~(1 << LCD_DC);
+    spi_write(c);
+
+    if (n)
+    {
+        PORTB |= (1 << LCD_DC);
+        for (uint8_t i = 0; i < n; i++)
+            spi_write(d[i]);
+    }
+
+    deselect_lcd();
+}
+
+static void command(uint8_t c) 
+{ 
+    command_data(c, 0, 0); 
+}
+
+static void command1(uint8_t c, uint8_t v) 
+{ 
+    command_data(c, &v, 1); 
+}
+
+static void window_begin(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
+{
+    uint8_t d[4];
+    select_lcd();
+
+    PORTB &= ~(1 << LCD_DC);
+    spi_write(0x2A);
+    PORTB |= (1 << LCD_DC);
+
+    d[0] = x1 >> 8;
+    d[1] = x1;
+    d[2] = x2 >> 8;
+    d[3] = x2;
+
+    for (uint8_t i = 0; i < 4; i++)
+    {
+        spi_write(d[i]);
+    }
+
+    PORTB &= ~(1 << LCD_DC);
+    spi_write(0x2B);
+    PORTB |= (1 << LCD_DC);
+    d[0] = y1 >> 8;
+
+    d[1] = y1;
+    d[2] = y2 >> 8;
+    d[3] = y2;
+
+    for (uint8_t i = 0; i < 4; i++) 
+    {
+        spi_write(d[i]);
+    }
+
+    PORTB &= ~(1 << LCD_DC);
+    spi_write(0x2C);
+    PORTB |= (1 << LCD_DC);
+}
+
+static void end_write(void) 
+{ 
+    deselect_lcd(); 
+}
+
+static void write_color(uint16_t c)
+{
+    spi_write(c >> 8);
+    spi_write(c);
+}
+
+static void hline(int x1, int x2, int y, uint16_t c)
+{
+    if (y < 0 || y >= LCD_HEIGHT)
+    {
+        return;
+    }
+
+    if (x1 < 0)
+    {
+        x1 = 0;
+    }
+
+    if (x2 >= LCD_WIDTH)
+    {
+        x2 = LCD_WIDTH - 1;
+    }
+
+    if (x1 > x2)
+    {
+        return;
+    }
+
+    window_begin(x1, y, x2, y);
+
+    for (int x = x1; x <= x2; x++)
+    {
+        write_color(c);
+    }
+
+    end_write();
+}
+
+void lcd_draw_ball(int x, int y, uint16_t c)
+{
+    for (int dy = -BALL_RADIUS; dy <= BALL_RADIUS; dy++)
+    {
+        int dx = 0;
+        while ((dx + 1) * (dx + 1) + dy * dy <= BALL_RADIUS * BALL_RADIUS)
+        {
+            dx++;
+        }
+
+        hline(x - dx, x + dx, y + dy, c);
+    }
+}
+
+void lcd_fill_screen(uint16_t c)
+{
+    window_begin(0, 0, LCD_WIDTH - 1, LCD_HEIGHT - 1);
+
+    for (uint32_t i = 0; i < (uint32_t)LCD_WIDTH * LCD_HEIGHT; i++)
+    {
+        write_color(c);
+    }
+
+    end_write();
+}
+
+void lcd_init(void)
+{
+    DDRB |= (1 << LCD_CS) | (1 << LCD_DC);
+    deselect_lcd();
+    PORTB |= (1 << LCD_DC);
+    spi_init();
+    command(0x01);
+    _delay_ms(120);
+    command(0x11);
+    _delay_ms(120);
+    command1(0x3A, 0x55);
+    command1(0x36, 0x48);
+    {
+        const uint8_t d[] = {0x00, 0x18};
+        command_data(0xB1, d, sizeof(d));
+    }
+    {
+        const uint8_t d[] = {0x08, 0x82, 0x27};
+        command_data(0xB6, d, sizeof(d));
+    }
+    {
+        const uint8_t d[] = {0x0F, 0x31, 0x2B, 0x0C, 0x0E, 0x08, 0x4E, 0xF1, 0x37, 0x07, 0x10, 0x03, 0x0E, 0x09, 0x00};
+        command_data(0xE0, d, sizeof(d));
+    }
+    {
+        const uint8_t d[] = {0x00, 0x0E, 0x14, 0x03, 0x11, 0x07, 0x31, 0xC1, 0x48, 0x08, 0x0F, 0x0C, 0x31, 0x36, 0x0F};
+        command_data(0xE1, d, sizeof(d));
+    }
+    command(0x29);
+    _delay_ms(20);
+    lcd_fill_screen(BLACK);
+}
