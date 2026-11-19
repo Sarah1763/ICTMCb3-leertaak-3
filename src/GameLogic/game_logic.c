@@ -3,10 +3,12 @@
 
 void game_init(GameState *g)
 {
-    g->player_x = LCD_WIDTH / 2;
+    g->player_x = LCD_WIDTH / 2 - 50;
     g->player_y = LCD_HEIGHT / 2;
-    g->score = 0;
-    g->lives = 3;
+    g->player2_x = LCD_WIDTH / 2 + 50;
+    g->player2_y = LCD_HEIGHT / 2;
+    // g->score = 0;
+    // g->lives = 3;
 }
 
 void game_update_player(GameState *g, const ControllerInput *i)
