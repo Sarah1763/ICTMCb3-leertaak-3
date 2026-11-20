@@ -13,6 +13,8 @@ int main(void)
     debug_init();
     game_manager_init();
 
+    debug_send_string("IR communicatie gestart\r\n");
+
     while (1)
     {
         game_manager_update();
