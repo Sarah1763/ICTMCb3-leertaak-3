@@ -28,6 +28,7 @@ void game_manager_update(void)
         game_update_player(&game, &input);
     }
 
+    game_check_switch(&game);
     multiplayer_update(&game);
     display_draw_game(&game);
 }
