@@ -1,5 +1,7 @@
 #include "game_logic.h"
 #include "../config.h"
+#include <stdint.h>
+
 
 void game_init(GameState *g)
 {
@@ -9,13 +11,13 @@ void game_init(GameState *g)
     g->player2_y = LCD_HEIGHT / 2;
     g->active_player = 2;
 }
-
-void game_update_player(GameState *g, const ControllerInput *i)
+// player 0 = jij zelf player 1 = tegestander
+void game_update_player(GameState *g, const ControllerInput *i, uint32_t opponent_x , uint32_t opponent_y, int8_t player)
 {
     int *x;
     int *y;
 
-    if (g->active_player == 1)
+    if (player == 0)
     {
         x = &g->player_x;
         y = &g->player_y;
@@ -26,22 +28,27 @@ void game_update_player(GameState *g, const ControllerInput *i)
         y = &g->player2_y;
     }
 
-    if (i->joy_x < JOY_CENTER_X - DEAD_ZONE)
-    {
-        *x -= BALL_STEP;
-    }
-    else if (i->joy_x > JOY_CENTER_X + DEAD_ZONE)
-    {
-        *x += BALL_STEP;
-    }
+    if (opponent_x == 0 && opponent_y == 0) {
+        if (i->joy_x < JOY_CENTER_X - DEAD_ZONE)
+        {
+            *x -= BALL_STEP;
+        }
+        else if (i->joy_x > JOY_CENTER_X + DEAD_ZONE)
+        {
+            *x += BALL_STEP;
+        }
 
-    if (i->joy_y < JOY_CENTER_Y - DEAD_ZONE)
-    {
-        *y += BALL_STEP;
-    }
-    else if (i->joy_y > JOY_CENTER_Y + DEAD_ZONE)
-    {
-        *y -= BALL_STEP;
+        if (i->joy_y < JOY_CENTER_Y - DEAD_ZONE)
+        {
+            *y += BALL_STEP;
+        }
+        else if (i->joy_y > JOY_CENTER_Y + DEAD_ZONE)
+        {
+            *y -= BALL_STEP;
+        }
+    }else {
+        *x = opponent_x;
+        *y = opponent_y;
     }
 
     if (*x < BALL_RADIUS)
@@ -56,6 +63,7 @@ void game_update_player(GameState *g, const ControllerInput *i)
     if (*y > LCD_HEIGHT - BALL_RADIUS - 1)
         *y = LCD_HEIGHT - BALL_RADIUS - 1;
 }
+
 
 void game_check_switch(GameState *g)
 {

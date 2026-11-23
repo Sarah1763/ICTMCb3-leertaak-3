@@ -5,6 +5,7 @@
 #include "../MultiplayerManager/multiplayer_manager.h"
 #include "../IRCommunication/ir_communication.h"
 #include "../DisplayManager/display_manager.h"
+#include <stdint.h>
 
 static GameState game;
 
@@ -19,13 +20,13 @@ void game_manager_init(void)
     display_draw_game(&game);
 }
 
-void game_manager_update(void)
+void game_manager_update(uint32_t opponent_x , uint32_t opponent_y, uint8_t player)
 {
     ControllerInput input;
 
     if (input_read(&input))
     {
-        game_update_player(&game, &input);
+        game_update_player(&game, &input, opponent_x, opponent_y, player);
     }
 
     game_check_switch(&game);
