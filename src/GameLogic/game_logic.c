@@ -56,3 +56,24 @@ void game_update_player(GameState *g, const ControllerInput *i)
     if (*y > LCD_HEIGHT - BALL_RADIUS - 1)
         *y = LCD_HEIGHT - BALL_RADIUS - 1;
 }
+
+void game_check_switch(GameState *g)
+{
+    static int old_switch_state = 0;
+
+    int switch_state = switch_pressed();
+
+    if (switch_state && !old_switch_state)
+    {
+        if (g->active_player == 1)
+        {
+            g->active_player = 2;
+        }
+        else
+        {
+            g->active_player = 1;
+        }
+    }
+
+    old_switch_state = switch_state;
+}
