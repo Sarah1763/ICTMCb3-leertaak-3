@@ -15,6 +15,7 @@
 #define NUNCHUCK_ADDR 0x52
 #define BLACK 0x0000
 #define RED 0xF800
+#define BLUE 0x1111
 #define BALL_RADIUS 6
 #define BALL_STEP 2
 #define JOY_CENTER_X 128

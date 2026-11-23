@@ -3,6 +3,12 @@
 
 // This is just a test, can all be replaced by correct code that follows the protocol
 
+#define IR_RX_PIN PIND
+#define IR_RX_BIT PIND2
+
+#define IR_TIMEOUT 30000
+
+
 static void ir_mark(uint16_t us)
 {
     TCNT0 = 0;
@@ -84,11 +90,6 @@ void ir_send_position(uint16_t x, uint16_t y)
     ir_mark(500);
     ir_space(3000);
 }
-
-#define IR_RX_PIN PIND
-#define IR_RX_BIT PIND2
-
-#define IR_TIMEOUT 30000
 
 static uint8_t ir_wait_level(uint8_t level, uint16_t timeout)
 {
