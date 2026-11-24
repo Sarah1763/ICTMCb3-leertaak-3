@@ -11,7 +11,7 @@ uint8_t opponent_received = 0;
 
 int main(void)
 {
-    debug_init();
+
     game_manager_init();
 
     debug_send_string("IR communicatie gestart\r\n");
