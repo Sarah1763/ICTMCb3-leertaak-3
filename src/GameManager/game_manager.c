@@ -5,9 +5,11 @@
 #include "../MultiplayerManager/multiplayer_manager.h"
 #include "../IRCommunication/ir_communication.h"
 #include "../DisplayManager/display_manager.h"
+#include "../config.h"
 #include <stdint.h>
 
 static GameState game;
+GameScreen current_screen = MENU;
 
 void game_manager_init(void)
 {
@@ -17,19 +19,40 @@ void game_manager_init(void)
     ir_init();
     multiplayer_init();
     display_init();
-    display_draw_game(&game);
+
+    current_screen = MENU;
+
+    display_draw_menu();
 }
 
-void game_manager_update(uint32_t opponent_x , uint32_t opponent_y, uint8_t player)
+void game_manager_update(uint32_t opponent_x, uint32_t opponent_y, uint8_t player)
 {
-    ControllerInput input;
-
-    if (input_read(&input))
+    if (current_screen == MENU)
     {
-        game_update_player(&game, &input, opponent_x, opponent_y, player);
+        ControllerInput input;
+
+        // if (input_read(&input))
+        // {
+        //     current_screen = PLAYING;
+        //     display_reset();
+        //     display_draw_game(&game);
+        // }
+
+        return;
     }
 
-    game_check_switch(&game);
-    multiplayer_update(&game);
-    display_draw_game(&game);
+    if (current_screen == PLAYING)
+    {
+        ControllerInput input;
+
+        if (input_read(&input))
+        {
+            game_update_player(&game, &input,
+                              opponent_x, opponent_y, player);
+        }
+
+        game_check_switch(&game);
+        multiplayer_update(&game);
+        display_draw_game(&game);
+    }
 }
