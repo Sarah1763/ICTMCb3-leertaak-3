@@ -86,18 +86,32 @@ void display_draw_game(const GameState *g)
     static int old_x1 = -1, old_y1 = -1;
     static int old_x2 = -1, old_y2 = -1;
 
-    if (old_x1 >= 0 && (old_x1 != g->player_x || old_y1 != g->player_y))
+    // Oude positie speler 1 herstellen
+    if (old_x1 >= 0 &&
+        (old_x1 != g->player_x || old_y1 != g->player_y))
     {
-        lcd_draw_ball(old_x1, old_y1, BLACK);
+        lcd_draw_background_region(
+            old_x1 - BALL_RADIUS,
+            old_y1 - BALL_RADIUS,
+            BALL_RADIUS * 2 + 1,
+            BALL_RADIUS * 2 + 1
+        );
     }
 
-    if (old_x2 >= 0 && (old_x2 != g->player2_x || old_y2 != g->player2_y))
+    // Oude positie speler 2 herstellen
+    if (old_x2 >= 0 &&
+        (old_x2 != g->player2_x || old_y2 != g->player2_y))
     {
-        lcd_draw_ball(old_x2, old_y2, BLACK);
+        lcd_draw_background_region(
+            old_x2 - BALL_RADIUS,
+            old_y2 - BALL_RADIUS,
+            BALL_RADIUS * 2 + 1,
+            BALL_RADIUS * 2 + 1
+        );
     }
 
+    // Nieuwe posities tekenen
     lcd_draw_ball(g->player_x, g->player_y, RED);
-
     lcd_draw_ball(g->player2_x, g->player2_y, BLUE);
 
     old_x1 = g->player_x;

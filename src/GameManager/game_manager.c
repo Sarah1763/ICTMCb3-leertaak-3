@@ -54,6 +54,8 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y, uint8_t playe
 
                     case MENU_SURVIVAL:
                         debug_send_string("SURVIVAL geselecteerd\r\n");
+                        current_screen = PLAYING;
+                        lcd_draw_background();
                         break;
 
                     case MENU_HIGHSCORE:

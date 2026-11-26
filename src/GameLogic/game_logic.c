@@ -11,6 +11,7 @@ void game_init(GameState *g)
     g->player2_y = LCD_HEIGHT / 2;
     g->active_player = 2;
 }
+
 // player 0 = jij zelf player 1 = tegestander
 void game_update_player(GameState *g, const ControllerInput *i, uint32_t opponent_x , uint32_t opponent_y, int8_t player)
 {
@@ -63,7 +64,6 @@ void game_update_player(GameState *g, const ControllerInput *i, uint32_t opponen
     if (*y > LCD_HEIGHT - BALL_RADIUS - 1)
         *y = LCD_HEIGHT - BALL_RADIUS - 1;
 }
-
 
 void game_check_switch(GameState *g)
 {
