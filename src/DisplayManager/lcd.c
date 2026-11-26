@@ -1,5 +1,6 @@
 #include "lcd.h"
 #include "spi.h"
+#include "font.h"
 #include "../config.h"
 #include <util/delay.h>
 
@@ -87,7 +88,7 @@ static void write_color(uint16_t c)
     spi_write(c);
 }
 
-static void hline(int x1, int x2, int y, uint16_t c)
+void hline(int x1, int x2, int y, uint16_t c)
 {
     if (y < 0 || y >= LCD_HEIGHT)
     {
@@ -156,7 +157,7 @@ void lcd_init(void)
     command(0x11);
     _delay_ms(120);
     command1(0x3A, 0x55);
-    command1(0x36, 0x48);
+    command1(0x36, 0x28);
     {
         const uint8_t d[] = {0x00, 0x18};
         command_data(0xB1, d, sizeof(d));
@@ -176,4 +177,66 @@ void lcd_init(void)
     command(0x29);
     _delay_ms(20);
     lcd_fill_screen(BLACK);
+}
+
+void lcd_draw_char(int x, int y, char c, uint16_t color, uint16_t bg, uint8_t scale)
+{
+    if (c < 32 || c > 96 || scale == 0)
+        return;
+
+    const uint8_t *letter = font5x7[c - 32];
+
+    for (uint8_t col = 0; col < 5; col++)
+    {
+        for (uint8_t row = 0; row < 7; row++)
+        {
+            uint16_t pixel_color;
+
+            if (letter[col] & (1 << row))
+                pixel_color = color;
+            else
+                pixel_color = bg;
+
+            for (uint8_t dx = 0; dx < scale; dx++)
+            {
+                for (uint8_t dy = 0; dy < scale; dy++)
+                {
+                    hline(
+                        x + col * scale + dx,
+                        x + col * scale + dx,
+                        y + row * scale + dy,
+                        pixel_color
+                    );
+                }
+            }
+        }
+    }
+}
+
+void lcd_draw_string(int x, int y, const char *str, uint16_t color, uint16_t bg, uint8_t scale)
+{
+    while (*str)
+    {
+        lcd_draw_char(x, y, *str, color, bg, scale);
+
+        x += 6 * scale;
+        str++;
+    }
+}
+
+void lcd_draw_rect(int x, int y, int width, int height, uint16_t color)
+{
+    hline(x, x + width - 1, y, color);
+
+    hline(x, x + width - 1, y + height - 1, color);
+
+    for (int i = 0; i < height; i++)
+    {
+        hline(x, x, y + i, color);
+    }
+
+    for (int i = 0; i < height; i++)
+    {
+        hline(x + width - 1, x + width - 1, y + i, color);
+    }
 }

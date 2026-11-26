@@ -5,9 +5,12 @@
 #include "../MultiplayerManager/multiplayer_manager.h"
 #include "../IRCommunication/ir_communication.h"
 #include "../DisplayManager/display_manager.h"
+#include "../config.h"
 #include <stdint.h>
 
 static GameState game;
+GameScreen current_screen = MENU;
+static uint8_t touch_was_pressed = 0;
 
 void game_manager_init(void)
 {
@@ -17,19 +20,78 @@ void game_manager_init(void)
     ir_init();
     multiplayer_init();
     display_init();
-    display_draw_game(&game);
+
+    current_screen = MENU;
+
+    display_draw_menu();
 }
 
-void game_manager_update(uint32_t opponent_x , uint32_t opponent_y, uint8_t player)
+void game_manager_update(uint32_t opponent_x, uint32_t opponent_y, uint8_t player)
 {
-    ControllerInput input;
+    uint16_t touch_x, touch_y;
 
-    if (input_read(&input))
+    // MENU
+    if (current_screen == MENU)
     {
-        game_update_player(&game, &input, opponent_x, opponent_y, player);
+        if (touch_read_lcd(&touch_x, &touch_y))
+        {
+            if (!touch_was_pressed)
+            {
+                touch_was_pressed = 1;
+
+                MenuAction action =
+                    display_menu_handle_touch(touch_x, touch_y);
+
+                switch (action)
+                {
+                    case MENU_CONNECT:
+                        debug_send_string("CONNECT geselecteerd\r\n");
+                        break;
+
+                    case MENU_PLUNDER:
+                        debug_send_string("PLUNDER geselecteerd\r\n");
+                        break;
+
+                    case MENU_SURVIVAL:
+                        debug_send_string("SURVIVAL geselecteerd\r\n");
+                        break;
+
+                    case MENU_HIGHSCORE:
+                        debug_send_string("HIGHSCORE geselecteerd\r\n");
+                        break;
+
+                    case MENU_VOLUME:
+                        debug_send_string("VOLUME geselecteerd\r\n");
+                        break;
+
+                    default:
+                        break;
+                }
+            }
+        }
+        else
+        {
+            touch_was_pressed = 0;
+        }
+
+        return;
     }
 
-    game_check_switch(&game);
-    multiplayer_update(&game);
-    display_draw_game(&game);
+    // PLAYING
+    if (current_screen == PLAYING)
+    {
+        // Reset touchscreenstatus wanneer je het menu verlaat
+        touch_was_pressed = 0;
+
+        ControllerInput input;
+
+        if (input_read(&input))
+        {
+            game_update_player(&game, &input, opponent_x, opponent_y, player);
+        }
+
+        game_check_switch(&game);
+        multiplayer_update(&game);
+        display_draw_game(&game);
+    }
 }

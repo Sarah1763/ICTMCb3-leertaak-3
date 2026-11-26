@@ -1,6 +1,7 @@
 #include "debug.h"
 #include <avr/io.h>
 #include <stdlib.h>
+#include <stdint.h>
 
 void debug_init(void)
 {
@@ -38,5 +39,23 @@ void debug_print_joystick(uint8_t x, uint8_t y)
     debug_send_number(x);
     debug_send_string("  Y=");
     debug_send_number(y);
+    debug_send_string("\r\n");
+}
+
+void debug_send_number16(uint16_t v)
+{
+    char b[6];
+    utoa(v, b, 10);
+    debug_send_string(b);
+}
+
+void debug_print_touch(uint16_t x, uint16_t y)
+{
+    debug_send_string("Touch X=");
+    debug_send_number16(x);
+
+    debug_send_string("  Y=");
+    debug_send_number16(y);
+
     debug_send_string("\r\n");
 }
