@@ -2,33 +2,49 @@
 #include "lcd.h"
 #include "../config.h"
 
-void display_init(void) 
-{ 
-    lcd_init(); 
+// Markeert dat er nog geen vorige positie is voor eerste frame
+#define NO_POSITION (-1)
+
+#define BACKGROUND_COLOR BLACK
+#define PLAYER1_COLOR RED
+#define PLAYER2_COLOR BLUE
+
+void display_init(void)
+{
+    lcd_init();
 }
 
-void display_draw_game(const GameState *g)
+// tekent beide spelers
+void display_draw_player(const GameState *game)
 {
-    static int old_x1 = -1, old_y1 = -1;
-    static int old_x2 = -1, old_y2 = -1;
+    // Laatst getekende posities word bewaard tussen aanroepen.
+    // Zodat we alleen de oude ball verwijderen en niet telkens helescherm refreshen.
+    static int old_x1 = NO_POSITION, old_y1 = NO_POSITION;
+    static int old_x2 = NO_POSITION, old_y2 = NO_POSITION;
 
-    if (old_x1 >= 0 && (old_x1 != g->player_x || old_y1 != g->player_y))
+    // verwijderd eerst de oude bal en tekent daarna de nieuwe.
+    if (old_x1 != NO_POSITION
+        && (old_x1 != game->player_x || old_y1 != game->player_y))
     {
-        lcd_draw_ball(old_x1, old_y1, BLACK);
+        lcd_draw_ball(old_x1, old_y1, BACKGROUND_COLOR);
     }
 
-    if (old_x2 >= 0 && (old_x2 != g->player2_x || old_y2 != g->player2_y))
+    if (old_x2 != NO_POSITION
+        && (old_x2 != game->player2_x || old_y2 != game->player2_y))
     {
-        lcd_draw_ball(old_x2, old_y2, BLACK);
+        lcd_draw_ball(old_x2, old_y2, BACKGROUND_COLOR);
     }
 
-    lcd_draw_ball(g->player_x, g->player_y, RED);
 
-    lcd_draw_ball(g->player2_x, g->player2_y, BLUE);
+    // Altijd beide ballen tekenen, ook als ze niet bewogen het wissen
+    // hierboven kan een deel van een stilstaande bal hebben weggehaald.
 
-    old_x1 = g->player_x;
-    old_y1 = g->player_y;
+    lcd_draw_ball(game->player_x, game->player_y, PLAYER1_COLOR);
+    lcd_draw_ball(game->player2_x, game->player2_y, PLAYER2_COLOR);
 
-    old_x2 = g->player2_x;
-    old_y2 = g->player2_y;
+    old_x1 = game->player_x;
+    old_y1 = game->player_y;
+
+    old_x2 = game->player2_x;
+    old_y2 = game->player2_y;
 }

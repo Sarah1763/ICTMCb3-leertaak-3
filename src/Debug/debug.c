@@ -1,35 +1,58 @@
 #include "debug.h"
+
 #include <avr/io.h>
 #include <stdlib.h>
 
+/* Normaal via de compiler meegegeven (-DF_CPU); 16 MHz = Arduino Uno. */
+#ifndef F_CPU
+#define F_CPU 16000000UL
+#endif
+
+#define DEBUG_BAUD_RATE 9600UL
+
+// Waarde voor het baudrate-register UBRR0 in normale snelheidsmodus
+#define DEBUG_UBRR_VALUE ((F_CPU / (16UL * DEBUG_BAUD_RATE)) - 1)
+
+// Grootste uint8_t (255) heeft 3 cijfers, plus 1 voor de afsluitende '\0'.
+#define NUMBER_BUFFER_SIZE 4
+#define DECIMAL_BASE 10
+
 void debug_init(void)
 {
-    UBRR0H = 0;
-    UBRR0L = 103;
+    UBRR0H = (uint8_t)(DEBUG_UBRR_VALUE >> 8);
+    UBRR0L = (uint8_t)DEBUG_UBRR_VALUE;
+
+    // Normale snelheid (geen U2X) en alleen de zender inschakelen.
     UCSR0A = 0;
     UCSR0B = (1 << TXEN0);
+
+    // Frameformaat 8N1 dat is 8 databits, geen pariteit, 1 stopbit
     UCSR0C = (1 << UCSZ01) | (1 << UCSZ00);
 }
 
-void debug_send_char(char c)
+void debug_send_char(char character)
 {
+    // Wacht tot het zendregister leeg is (UDRE0 = 1). Dit blokkeert de processor dit moet veranderd
     while (!(UCSR0A & (1 << UDRE0)))
     {
     }
-    UDR0 = c;
+    UDR0 = character;
 }
-
-void debug_send_string(const char *s)
+// Verstuurt een string die eindigt op '\0'.
+void debug_send_string(const char *text)
 {
-    while (*s)
-        debug_send_char(*s++);
+    while (*text)
+    {
+        debug_send_char(*text++);
+    }
 }
-
-void debug_send_number(uint8_t v)
+// Verstuurt een getal als decimale tekst.
+void debug_send_number(uint8_t value)
 {
-    char b[4];
-    itoa(v, b, 10);
-    debug_send_string(b);
+    char buffer[NUMBER_BUFFER_SIZE];
+
+    itoa(value, buffer, DECIMAL_BASE);
+    debug_send_string(buffer);
 }
 
 void debug_print_joystick(uint8_t x, uint8_t y)
