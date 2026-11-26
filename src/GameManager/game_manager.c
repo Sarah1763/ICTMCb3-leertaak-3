@@ -10,6 +10,7 @@
 
 static GameState game;
 GameScreen current_screen = MENU;
+static uint8_t touch_was_pressed = 0;
 
 void game_manager_init(void)
 {
@@ -27,28 +28,66 @@ void game_manager_init(void)
 
 void game_manager_update(uint32_t opponent_x, uint32_t opponent_y, uint8_t player)
 {
+    uint16_t touch_x, touch_y;
+
+    // MENU
     if (current_screen == MENU)
     {
-        ControllerInput input;
+        if (touch_read_lcd(&touch_x, &touch_y))
+        {
+            if (!touch_was_pressed)
+            {
+                touch_was_pressed = 1;
 
-        // if (input_read(&input))
-        // {
-        //     current_screen = PLAYING;
-        //     display_reset();
-        //     display_draw_game(&game);
-        // }
+                MenuAction action =
+                    display_menu_handle_touch(touch_x, touch_y);
+
+                switch (action)
+                {
+                    case MENU_CONNECT:
+                        debug_send_string("CONNECT geselecteerd\r\n");
+                        break;
+
+                    case MENU_PLUNDER:
+                        debug_send_string("PLUNDER geselecteerd\r\n");
+                        break;
+
+                    case MENU_SURVIVAL:
+                        debug_send_string("SURVIVAL geselecteerd\r\n");
+                        break;
+
+                    case MENU_HIGHSCORE:
+                        debug_send_string("HIGHSCORE geselecteerd\r\n");
+                        break;
+
+                    case MENU_VOLUME:
+                        debug_send_string("VOLUME geselecteerd\r\n");
+                        break;
+
+                    default:
+                        break;
+                }
+            }
+        }
+        else
+        {
+            touch_was_pressed = 0;
+        }
 
         return;
     }
 
+    // PLAYING
     if (current_screen == PLAYING)
     {
+        // Reset touchscreenstatus wanneer je het menu verlaat
+        touch_was_pressed = 0;
+
         ControllerInput input;
 
         if (input_read(&input))
         {
-            game_update_player(&game, &input,
-                              opponent_x, opponent_y, player);
+            game_update_player(&game, &input, opponent_x, opponent_y, player);
         }
 
         game_check_switch(&game);
