@@ -2,9 +2,22 @@
 #define DISPLAY_MANAGER_H
 
 #include "../GameLogic/game_logic.h"
+#include <stdint.h>
 
 void display_init(void);
-
+void display_draw_menu(void);
 void display_draw_player(const GameState *game);
+void display_reset(void);
 
+typedef enum
+{
+    MENU_NONE,
+    MENU_CONNECT,
+    MENU_PLUNDER,
+    MENU_SURVIVAL,
+    MENU_HIGHSCORE,
+    MENU_VOLUME
+} MenuAction;
+
+MenuAction display_menu_handle_touch(uint16_t x, uint16_t y);
 #endif
