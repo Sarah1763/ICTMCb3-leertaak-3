@@ -1,0 +1,1 @@
+void lcd_draw_background_region(int x, int y, int width, int height);

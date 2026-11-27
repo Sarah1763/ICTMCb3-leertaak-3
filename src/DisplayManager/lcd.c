@@ -39,7 +39,7 @@ static void command1(uint8_t c, uint8_t v)
     command_data(c, &v, 1); 
 }
 
-static void window_begin(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
+void window_begin(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
 {
     uint8_t d[4];
     select_lcd();
@@ -77,12 +77,12 @@ static void window_begin(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
     PORTB |= (1 << LCD_DC);
 }
 
-static void end_write(void) 
+void end_write(void) 
 { 
     deselect_lcd(); 
 }
 
-static void write_color(uint16_t c)
+void write_color(uint16_t c)
 {
     spi_write(c >> 8);
     spi_write(c);
@@ -239,4 +239,16 @@ void lcd_draw_rect(int x, int y, int width, int height, uint16_t color)
     {
         hline(x + width - 1, x + width - 1, y + i, color);
     }
+}
+
+void lcd_draw_background(void)
+{
+    // Scherm tijdelijk uitschakelen
+    command(0x28);
+
+    // Volledige achtergrond inclusief details tekenen
+    lcd_draw_background_region(0, 0, LCD_WIDTH, LCD_HEIGHT);
+
+    // Scherm weer inschakelen
+    command(0x29);
 }
