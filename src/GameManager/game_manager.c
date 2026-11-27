@@ -11,6 +11,7 @@
 static GameState game;
 GameScreen current_screen = MENU;
 static uint8_t touch_was_pressed = 0;
+uint8_t player_lives = 3;
 
 void game_manager_init(void)
 {

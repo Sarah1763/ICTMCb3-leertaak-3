@@ -12,4 +12,6 @@ void window_begin(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2);
 void end_write(void) ;
 void write_color(uint16_t c);
 void lcd_draw_background(void);
+void draw_trophy(int x, int y, uint16_t color);
+void draw_speaker(int x, int y, uint16_t color);
 #endif

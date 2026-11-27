@@ -58,8 +58,8 @@ void game_update_player(GameState *g, const ControllerInput *i, uint32_t opponen
     if (*x > LCD_WIDTH - BALL_RADIUS - 1)
         *x = LCD_WIDTH - BALL_RADIUS - 1;
 
-    if (*y < BALL_RADIUS)
-        *y = BALL_RADIUS;
+    if (*y < HUD_HEIGHT + BALL_RADIUS)
+        *y = HUD_HEIGHT + BALL_RADIUS;
 
     if (*y > LCD_HEIGHT - BALL_RADIUS - 1)
         *y = LCD_HEIGHT - BALL_RADIUS - 1;

@@ -43,12 +43,12 @@ static uint16_t grass_pixel(int x, int y)
 
 static uint16_t grass_hash(int x, int y)
 {
-    uint16_t h = (uint16_t)(x * 73 + y * 151 + x * y * 13);
+    uint32_t h = ((uint32_t)x * 73u) + ((uint32_t)y * 151u) + ((uint32_t)x * (uint32_t)y * 13u);
 
     h ^= h >> 7;
     h ^= h << 5;
 
-    return h;
+    return (uint16_t)h;
 }
 
 static void draw_grass_blade(int x, int y, uint16_t h)

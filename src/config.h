@@ -14,6 +14,8 @@
 #define LCD_DC PB1
 #define NUNCHUCK_ADDR 0x52
 
+#define HUD_HEIGHT 25
+
 #define BLACK   0x0000
 #define WHITE   0xFFFF
 #define RED     0xF800
@@ -29,9 +31,11 @@
 #define JOY_CENTER_Y 139
 #define DEAD_ZONE 15
 #define TWI_TIMEOUT 60000UL
+
 extern uint16_t opponent_x;
 extern uint16_t opponent_y;
 extern uint8_t opponent_received;
+extern uint8_t player_lives;
 
 typedef enum
 {

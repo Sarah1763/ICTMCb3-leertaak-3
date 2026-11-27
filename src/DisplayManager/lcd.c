@@ -1,6 +1,7 @@
 #include "lcd.h"
 #include "spi.h"
 #include "font.h"
+#include "background.h"
 #include "../config.h"
 #include <util/delay.h>
 
@@ -241,14 +242,158 @@ void lcd_draw_rect(int x, int y, int width, int height, uint16_t color)
     }
 }
 
+void lcd_fill_rect(int x, int y, int width, int height, uint16_t color)
+{
+    if (width <= 0 || height <= 0)
+        return;
+
+    int x2 = x + width - 1;
+    int y2 = y + height - 1;
+
+    if (x < 0) x = 0;
+    if (y < 0) y = 0;
+
+    if (x2 >= LCD_WIDTH) x2 = LCD_WIDTH - 1;
+    if (y2 >= LCD_HEIGHT) y2 = LCD_HEIGHT - 1;
+
+    if (x > x2 || y > y2)
+        return;
+
+    window_begin(x, y, x2, y2);
+
+    for (int i = 0; i < (x2 - x + 1) * (y2 - y + 1); i++)
+    {
+        write_color(color);
+    }
+
+    end_write();
+}
+
 void lcd_draw_background(void)
 {
     // Scherm tijdelijk uitschakelen
     command(0x28);
 
     // Volledige achtergrond inclusief details tekenen
-    lcd_draw_background_region(0, 0, LCD_WIDTH, LCD_HEIGHT);
+    lcd_draw_background_region(0, HUD_HEIGHT, LCD_WIDTH, LCD_HEIGHT - HUD_HEIGHT);
+    lcd_draw_hud();
 
     // Scherm weer inschakelen
     command(0x29);
+}
+
+void draw_trophy(int x, int y, uint16_t color)
+{
+    lcd_draw_rect(x + 9, y + 2, 14, 12, color);
+
+    lcd_draw_rect(x + 3, y + 4, 6, 7, color);
+    lcd_draw_rect(x + 23, y + 4, 6, 7, color);
+
+    lcd_draw_rect(x + 14, y + 14, 4, 7, color);
+
+    lcd_draw_rect(x + 9, y + 21, 14, 3, color);
+}
+
+void draw_speaker(int x, int y, uint16_t color)
+{
+    hline(x + 11, x + 12, y + 7, color);
+    hline(x + 9, x + 12, y + 8, color);
+    hline(x + 7, x + 12, y + 9, color);
+    hline(x + 5, x + 12, y + 10, color);
+    hline(x + 3, x + 12, y + 11, color);
+    hline(x + 3, x + 12, y + 12, color);
+    hline(x + 3, x + 12, y + 13, color);
+    hline(x + 5, x + 12, y + 14, color);
+    hline(x + 7, x + 12, y + 15, color);
+    hline(x + 9, x + 12, y + 16, color);
+    hline(x + 11, x + 12, y + 17, color);
+
+    hline(x + 15, x + 16, y + 7,  color);
+    hline(x + 17, x + 18, y + 8,  color);
+    hline(x + 18, x + 19, y + 9,  color);
+    hline(x + 19, x + 20, y + 10, color);
+    hline(x + 19, x + 20, y + 11, color);
+    hline(x + 20, x + 21, y + 12, color);
+    hline(x + 20, x + 21, y + 13, color);
+    hline(x + 19, x + 20, y + 14, color);
+    hline(x + 19, x + 20, y + 15, color);
+    hline(x + 18, x + 19, y + 16, color);
+    hline(x + 17, x + 18, y + 17, color);
+    hline(x + 15, x + 16, y + 18, color);
+
+    hline(x + 20, x + 21, y + 3,  color);
+    hline(x + 22, x + 23, y + 4,  color);
+    hline(x + 23, x + 24, y + 5,  color);
+    hline(x + 24, x + 25, y + 6,  color);
+    hline(x + 25, x + 26, y + 7,  color);
+    hline(x + 26, x + 27, y + 8,  color);
+    hline(x + 26, x + 27, y + 9,  color);
+    hline(x + 27, x + 28, y + 10, color);
+    hline(x + 27, x + 28, y + 11, color);
+    hline(x + 27, x + 28, y + 12, color);
+    hline(x + 27, x + 28, y + 13, color);
+    hline(x + 27, x + 28, y + 14, color);
+    hline(x + 26, x + 27, y + 15, color);
+    hline(x + 26, x + 27, y + 16, color);
+    hline(x + 25, x + 26, y + 17, color);
+    hline(x + 24, x + 25, y + 18, color);
+    hline(x + 23, x + 24, y + 19, color);
+    hline(x + 22, x + 23, y + 20, color);
+    hline(x + 20, x + 21, y + 21, color);
+}
+
+void draw_heart(int x, int y)
+{
+    uint16_t color = RED;
+
+    hline(x + 2,  x + 5,  y,      color);
+    hline(x + 9, x + 12, y,      color);
+
+    hline(x + 1,  x + 6,  y + 1,  color);
+    hline(x + 8,  x + 13, y + 1,  color);
+
+    hline(x,      x + 14, y + 2,  color);
+    hline(x,      x + 14, y + 3,  color);
+    hline(x + 1,  x + 13, y + 4,  color);
+    hline(x + 2,  x + 12, y + 5,  color);
+    hline(x + 3,  x + 11, y + 6,  color);
+    hline(x + 4,  x + 10, y + 7,  color);
+    hline(x + 5,  x + 9,  y + 8,  color);
+    hline(x + 6,  x + 8,  y + 9,  color);
+    hline(x + 7,  x + 7,  y + 10, color);
+}
+
+void lcd_draw_lives(void)
+{
+    int start_x = 10;
+    int start_y = 7;
+    int spacing = 22;
+
+    // Oude levens wissen
+    lcd_fill_rect(0, 0, 80, HUD_HEIGHT, BLACK);
+
+    // Nieuwe levens tekenen
+    for (int i = 0; i < player_lives; i++)
+    {
+        draw_heart(start_x + i * spacing, start_y);
+    }
+}
+
+void lcd_draw_hud(void)
+{
+    // Achtergrondkleur van de HUD
+    window_begin(0, 0, LCD_WIDTH - 1, HUD_HEIGHT - 1);
+
+    for (int y = 0; y < HUD_HEIGHT; y++)
+    {
+        for (int x = 0; x < LCD_WIDTH; x++)
+        {
+            write_color(BLACK);
+        }
+    }
+
+    end_write();
+
+    // Levens tekenen
+    lcd_draw_lives();
 }
