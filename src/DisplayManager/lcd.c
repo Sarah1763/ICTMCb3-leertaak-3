@@ -2,8 +2,10 @@
 #include "spi.h"
 #include "font.h"
 #include "background.h"
+#include "game_timer.h"
 #include "../config.h"
 #include <util/delay.h>
+#include <util/atomic.h>
 
 static void select_lcd(void) 
 { 
@@ -396,4 +398,29 @@ void lcd_draw_hud(void)
 
     // Levens tekenen
     lcd_draw_lives();
+}
+
+void lcd_draw_clock(void)
+{
+    uint32_t seconds;
+
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        seconds = game_seconds;
+    }
+
+    uint8_t minutes = (seconds / 60) % 100;
+    uint8_t secs = seconds % 60;
+
+    char buffer[6];
+
+    buffer[0] = '0' + minutes / 10;
+    buffer[1] = '0' + minutes % 10;
+    buffer[2] = ':';
+    buffer[3] = '0' + secs / 10;
+    buffer[4] = '0' + secs % 10;
+    buffer[5] = '\0';
+
+    lcd_fill_rect(145, 5, 65, 20, BLACK);
+    lcd_draw_string(148, 10, buffer, WHITE, BLACK, 1);
 }

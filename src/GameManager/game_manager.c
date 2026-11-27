@@ -21,6 +21,7 @@ void game_manager_init(void)
     ir_init();
     multiplayer_init();
     display_init();
+    game_timer_init();
 
     current_screen = MENU;
 
@@ -57,6 +58,7 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y, uint8_t playe
                         debug_send_string("SURVIVAL geselecteerd\r\n");
                         current_screen = PLAYING;
                         lcd_draw_background();
+                        game_timer_start();
                         break;
 
                     case MENU_HIGHSCORE:
@@ -93,6 +95,7 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y, uint8_t playe
             game_update_player(&game, &input, opponent_x, opponent_y, player);
         }
 
+        lcd_draw_clock();
         game_check_switch(&game);
         multiplayer_update(&game);
         display_draw_game(&game);
