@@ -20,4 +20,6 @@ typedef enum
 
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y);
 
+void display_draw_game_over_screen(void);
+
 #endif
