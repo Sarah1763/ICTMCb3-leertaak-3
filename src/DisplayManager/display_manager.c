@@ -129,3 +129,19 @@ void display_reset(void)
     old_x2 = -1;
     old_y2 = -1;
 }
+
+void display_draw_pause_screen(void)
+{
+    lcd_fill_screen(BLACK);
+
+    // Titel pauzescherm
+    lcd_draw_string(106, 40, "PAUZE", YELLOW, BLACK, 3);
+
+    // Knop voor hervatten
+    lcd_draw_rect(45, 85, 230, 40, WHITE);
+    lcd_draw_string(106, 98, "HERVATTEN", WHITE, BLACK, 2);
+
+    // Knop voor terugkeren naar hoofdmenu
+    lcd_draw_rect(45, 145, 230, 40, WHITE);
+    lcd_draw_string(106, 158, "HOOFDMENU", WHITE, BLACK, 2);
+}
