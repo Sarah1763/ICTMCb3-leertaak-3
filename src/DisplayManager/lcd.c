@@ -137,6 +137,7 @@ void lcd_draw_ball(int x, int y, uint16_t c)
     }
 }
 
+// Een lijn van de speler tekenen, gedraaid volgens de bewegingsrichting
 static void player_line(int x, int y, int start, int end,
                         int dy, uint16_t color, uint8_t direction)
 {
@@ -159,6 +160,7 @@ static void player_line(int x, int y, int start, int end,
         hline(x + rx, x + rx, y + ry, color);
     }
 }
+// De speler als sprite tekenen bij een diagonale bewegingsrichting
 static void player_diagonal(int x, int y, uint16_t color,
                             uint16_t shadow, uint16_t highlight,
                             uint8_t direction)
@@ -268,6 +270,7 @@ static void player_diagonal(int x, int y, uint16_t color,
     }
 }
 
+// De speler tekenen met de juiste richting, kleuren en details
 void lcd_draw_player(int x, int y, uint16_t color,
                      uint16_t shadow, uint16_t highlight,
                      uint8_t direction)
@@ -549,6 +552,7 @@ void draw_heart(int x, int y)
     hline(x + 7,  x + 7,  y + 10, color);
 }
 
+// Het aantal resterende levens van de speler in de HUD tekenen
 void lcd_draw_lives(void)
 {
     int start_x = 10;

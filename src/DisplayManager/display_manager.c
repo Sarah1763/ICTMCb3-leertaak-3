@@ -6,6 +6,7 @@
 static int old_x1 = -1, old_y1 = -1;
 static int old_x2 = -1, old_y2 = -1;
 
+// Speler 1 begint naar rechts en speler 2 naar links
 static uint8_t player1_direction = PLAYER_RIGHT;
 static uint8_t player2_direction = PLAYER_LEFT;
 
@@ -153,6 +154,7 @@ if (old_x1 >= 0 && old_y1 >= 0)
     }
 }
 
+// Bewegingsrichting speler 2 bepalen
 if (old_x2 >= 0 && old_y2 >= 0)
 {
     int dx = g->player2_x - old_x2;
@@ -192,6 +194,7 @@ if (old_x2 >= 0 && old_y2 >= 0)
     }
 }
 
+    // Spelers tekenen met hun eigen kleur en bewegingsrichting
     lcd_draw_player(
         g->player_x,
         g->player_y,
@@ -210,13 +213,14 @@ if (old_x2 >= 0 && old_y2 >= 0)
         player2_direction
     );
 
+    // Huidige posities van beide spelers bewaren voor het volgende frame
     old_x1 = g->player_x;
     old_y1 = g->player_y;
 
     old_x2 = g->player2_x;
     old_y2 = g->player2_y;
 }
-
+// Functie om de displaymanager te resetten
 void display_reset(void)
 {
     old_x1 = -1;
