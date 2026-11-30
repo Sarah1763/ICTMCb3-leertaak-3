@@ -137,6 +137,57 @@ void lcd_draw_ball(int x, int y, uint16_t c)
     }
 }
 
+void lcd_draw_player(int x, int y, uint16_t color, uint16_t shadow, uint16_t highlight)
+{
+    // Omtrek
+    hline(x - 2, x + 1, y - 6, PLAYER_OUTLINE);
+    hline(x - 3, x + 4, y - 5, PLAYER_OUTLINE);
+    hline(x - 4, x + 5, y - 4, PLAYER_OUTLINE);
+    hline(x - 5, x + 5, y - 3, PLAYER_OUTLINE);
+
+    for (int dy = -2; dy <= 2; dy++)
+    {
+        hline(x - 6, x + 3, y + dy, PLAYER_OUTLINE);
+    }
+
+    hline(x - 5, x + 5, y + 3, PLAYER_OUTLINE);
+    hline(x - 4, x + 5, y + 4, PLAYER_OUTLINE);
+    hline(x - 3, x + 4, y + 5, PLAYER_OUTLINE);
+    hline(x - 2, x + 1, y + 6, PLAYER_OUTLINE);
+
+    // Lichaam
+    hline(x - 2, x + 1, y - 5, shadow);
+    hline(x - 3, x + 2, y - 4, shadow);
+    hline(x - 4, x + 2, y - 3, color);
+
+    for (int dy = -2; dy <= 2; dy++)
+    {
+        hline(x - 5, x + 2, y + dy, color);
+    }
+
+    hline(x - 4, x + 2, y + 3, color);
+    hline(x - 3, x + 2, y + 4, shadow);
+    hline(x - 2, x + 1, y + 5, shadow);
+
+    // Bovenste hand
+    hline(x + 3, x + 4, y - 4, PLAYER_SKIN);
+    hline(x + 3, x + 4, y - 3, PLAYER_SKIN);
+
+    // Onderste hand
+    hline(x + 3, x + 4, y + 3, PLAYER_SKIN);
+    hline(x + 3, x + 4, y + 4, PLAYER_SKIN);
+
+    // Lichte rand van het lichaam
+    for (int dy = -2; dy <= 2; dy++)
+    {
+        hline(x + 2, x + 2, y + dy, highlight);
+    }
+
+    // Lichtreflectie
+    hline(x - 3, x - 2, y - 2, highlight);
+    hline(x - 4, x - 1, y - 1, highlight);
+}
+
 void lcd_fill_screen(uint16_t c)
 {
     window_begin(0, 0, LCD_WIDTH - 1, LCD_HEIGHT - 1);

@@ -25,6 +25,12 @@
 #define CYAN    0x07FF
 #define MAGENTA 0xF81F
 
+#define PLAYER1_COLOR     0xE1E7
+#define PLAYER1_SHADOW    0x9124
+#define PLAYER1_HIGHLIGHT 0xFDF7
+#define PLAYER_OUTLINE    0x18E3
+#define PLAYER_SKIN       0xFDF3
+
 #define BALL_RADIUS 6
 #define BALL_STEP 2
 #define JOY_CENTER_X 128

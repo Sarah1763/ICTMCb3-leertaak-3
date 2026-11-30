@@ -4,6 +4,7 @@
 void lcd_init(void);
 void lcd_fill_screen(uint16_t color);
 void lcd_draw_ball(int x,int y,uint16_t color);
+void lcd_draw_player(int x, int y, uint16_t color, uint16_t shadow, uint16_t highlight);
 void lcd_draw_char(int x, int y, char c, uint16_t color, uint16_t bg, uint8_t scale);
 void lcd_draw_string(int x, int y, const char *str, uint16_t color, uint16_t bg, uint8_t scale);
 void lcd_draw_rect(int x, int y, int width, int height, uint16_t color);
