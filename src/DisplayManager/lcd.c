@@ -137,55 +137,74 @@ void lcd_draw_ball(int x, int y, uint16_t c)
     }
 }
 
-void lcd_draw_player(int x, int y, uint16_t color, uint16_t shadow, uint16_t highlight)
+static void player_line(int x, int y, int start, int end,
+                        int dy, uint16_t color, uint8_t direction)
 {
-    // Omtrek
-    hline(x - 2, x + 1, y - 6, PLAYER_OUTLINE);
-    hline(x - 3, x + 4, y - 5, PLAYER_OUTLINE);
-    hline(x - 4, x + 5, y - 4, PLAYER_OUTLINE);
-    hline(x - 5, x + 5, y - 3, PLAYER_OUTLINE);
+   
+    const int cos_values[8] = {100, 71, 0, -71, -100, -71, 0, 71};
+    const int sin_values[8] = {0, 71, 100, 71, 0, -71, -100, -71};
+
+    for (int dx = start; dx <= end; dx++)
+    {
+        int rx = dx * cos_values[direction]
+               - dy * sin_values[direction];
+
+        int ry = dx * sin_values[direction]
+               + dy * cos_values[direction];
+
+        
+        rx = (rx >= 0) ? (rx + 50) / 100 : (rx - 50) / 100;
+        ry = (ry >= 0) ? (ry + 50) / 100 : (ry - 50) / 100;
+
+        hline(x + rx, x + rx, y + ry, color);
+    }
+}
+
+void lcd_draw_player(int x, int y, uint16_t color,
+                     uint16_t shadow, uint16_t highlight,
+                     uint8_t direction)
+{
+    player_line(x, y, -2, 1, -6, PLAYER_OUTLINE, direction);
+    player_line(x, y, -3, 4, -5, PLAYER_OUTLINE, direction);
+    player_line(x, y, -4, 5, -4, PLAYER_OUTLINE, direction);
+    player_line(x, y, -5, 5, -3, PLAYER_OUTLINE, direction);
 
     for (int dy = -2; dy <= 2; dy++)
     {
-        hline(x - 6, x + 3, y + dy, PLAYER_OUTLINE);
+        player_line(x, y, -6, 3, dy, PLAYER_OUTLINE, direction);
     }
 
-    hline(x - 5, x + 5, y + 3, PLAYER_OUTLINE);
-    hline(x - 4, x + 5, y + 4, PLAYER_OUTLINE);
-    hline(x - 3, x + 4, y + 5, PLAYER_OUTLINE);
-    hline(x - 2, x + 1, y + 6, PLAYER_OUTLINE);
+    player_line(x, y, -5, 5, 3, PLAYER_OUTLINE, direction);
+    player_line(x, y, -4, 5, 4, PLAYER_OUTLINE, direction);
+    player_line(x, y, -3, 4, 5, PLAYER_OUTLINE, direction);
+    player_line(x, y, -2, 1, 6, PLAYER_OUTLINE, direction);
 
-    // Lichaam
-    hline(x - 2, x + 1, y - 5, shadow);
-    hline(x - 3, x + 2, y - 4, shadow);
-    hline(x - 4, x + 2, y - 3, color);
+    player_line(x, y, -2, 1, -5, shadow, direction);
+    player_line(x, y, -3, 2, -4, shadow, direction);
+    player_line(x, y, -4, 2, -3, color, direction);
 
     for (int dy = -2; dy <= 2; dy++)
     {
-        hline(x - 5, x + 2, y + dy, color);
+        player_line(x, y, -5, 2, dy, color, direction);
     }
 
-    hline(x - 4, x + 2, y + 3, color);
-    hline(x - 3, x + 2, y + 4, shadow);
-    hline(x - 2, x + 1, y + 5, shadow);
+    player_line(x, y, -4, 2, 3, color, direction);
+    player_line(x, y, -3, 2, 4, shadow, direction);
+    player_line(x, y, -2, 1, 5, shadow, direction);
 
-    // Bovenste hand
-    hline(x + 3, x + 4, y - 4, PLAYER_SKIN);
-    hline(x + 3, x + 4, y - 3, PLAYER_SKIN);
+    player_line(x, y, 3, 4, -4, PLAYER_SKIN, direction);
+    player_line(x, y, 3, 4, -3, PLAYER_SKIN, direction);
 
-    // Onderste hand
-    hline(x + 3, x + 4, y + 3, PLAYER_SKIN);
-    hline(x + 3, x + 4, y + 4, PLAYER_SKIN);
+    player_line(x, y, 3, 4, 3, PLAYER_SKIN, direction);
+    player_line(x, y, 3, 4, 4, PLAYER_SKIN, direction);
 
-    // Lichte rand van het lichaam
     for (int dy = -2; dy <= 2; dy++)
     {
-        hline(x + 2, x + 2, y + dy, highlight);
+        player_line(x, y, 2, 2, dy, highlight, direction);
     }
 
-    // Lichtreflectie
-    hline(x - 3, x - 2, y - 2, highlight);
-    hline(x - 4, x - 1, y - 1, highlight);
+    player_line(x, y, -3, -2, -2, highlight, direction);
+    player_line(x, y, -4, -1, -1, highlight, direction);
 }
 
 void lcd_fill_screen(uint16_t c)

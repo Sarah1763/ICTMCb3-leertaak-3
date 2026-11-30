@@ -6,6 +6,8 @@
 static int old_x1 = -1, old_y1 = -1;
 static int old_x2 = -1, old_y2 = -1;
 
+static uint8_t player1_direction = PLAYER_RIGHT;
+
 void display_init(void) 
 { 
     lcd_init(); 
@@ -110,9 +112,55 @@ void display_draw_game(const GameState *g)
             BALL_RADIUS * 2 + 1
         );
     }
+    // Bewegingsrichting speler 1 bepalen
+if (old_x1 >= 0 && old_y1 >= 0)
+{
+    int dx = g->player_x - old_x1;
+    int dy = g->player_y - old_y1;
 
-    // Nieuwe posities tekenen
-    lcd_draw_ball(g->player_x, g->player_y, RED);
+    if (dx > 0 && dy < 0)
+    {
+        player1_direction = PLAYER_UP_RIGHT;
+    }
+    else if (dx > 0 && dy > 0)
+    {
+        player1_direction = PLAYER_DOWN_RIGHT;
+    }
+    else if (dx < 0 && dy < 0)
+    {
+        player1_direction = PLAYER_UP_LEFT;
+    }
+    else if (dx < 0 && dy > 0)
+    {
+        player1_direction = PLAYER_DOWN_LEFT;
+    }
+    else if (dx > 0)
+    {
+        player1_direction = PLAYER_RIGHT;
+    }
+    else if (dx < 0)
+    {
+        player1_direction = PLAYER_LEFT;
+    }
+    else if (dy < 0)
+    {
+        player1_direction = PLAYER_UP;
+    }
+    else if (dy > 0)
+    {
+        player1_direction = PLAYER_DOWN;
+    }
+}
+
+    lcd_draw_player(
+        g->player_x,
+        g->player_y,
+        PLAYER1_COLOR,
+        PLAYER1_SHADOW,
+        PLAYER1_HIGHLIGHT,
+        player1_direction
+    );
+
     lcd_draw_ball(g->player2_x, g->player2_y, BLUE);
 
     old_x1 = g->player_x;
