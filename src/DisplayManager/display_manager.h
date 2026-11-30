@@ -20,4 +20,7 @@ typedef enum
 } MenuAction;
 
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y);
+
+void display_draw_pause_screen(void);
+
 #endif
