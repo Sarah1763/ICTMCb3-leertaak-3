@@ -13,9 +13,13 @@
 static int old_x1 = -1, old_y1 = -1;
 static int old_x2 = -1, old_y2 = -1;
 
-void display_init(void)
-{
-    lcd_init();
+// Speler 1 begint naar rechts en speler 2 naar links
+static uint8_t player1_direction = PLAYER_RIGHT;
+static uint8_t player2_direction = PLAYER_LEFT;
+
+void display_init(void) 
+{ 
+    lcd_init(); 
 }
 
 void display_draw_menu(void)
@@ -109,27 +113,122 @@ void display_draw_player(const GameState *game)
     {
         lcd_draw_ball(old_x2, old_y2, BACKGROUND_COLOR);
     }
+    // Bewegingsrichting speler 1 bepalen
+if (old_x1 >= 0 && old_y1 >= 0)
+{
+    int dx = g->player_x - old_x1;
+    int dy = g->player_y - old_y1;
 
+    if (dx > 0 && dy < 0)
+    {
+        player1_direction = PLAYER_UP_RIGHT;
+    }
+    else if (dx > 0 && dy > 0)
+    {
+        player1_direction = PLAYER_DOWN_RIGHT;
+    }
+    else if (dx < 0 && dy < 0)
+    {
+        player1_direction = PLAYER_UP_LEFT;
+    }
+    else if (dx < 0 && dy > 0)
+    {
+        player1_direction = PLAYER_DOWN_LEFT;
+    }
+    else if (dx > 0)
+    {
+        player1_direction = PLAYER_RIGHT;
+    }
+    else if (dx < 0)
+    {
+        player1_direction = PLAYER_LEFT;
+    }
+    else if (dy < 0)
+    {
+        player1_direction = PLAYER_UP;
+    }
+    else if (dy > 0)
+    {
+        player1_direction = PLAYER_DOWN;
+    }
+}
 
-    // Altijd beide ballen tekenen, ook als ze niet bewogen het wissen
-    // hierboven kan een deel van een stilstaande bal hebben weggehaald.
+// Bewegingsrichting speler 2 bepalen
+if (old_x2 >= 0 && old_y2 >= 0)
+{
+    int dx = g->player2_x - old_x2;
+    int dy = g->player2_y - old_y2;
 
-    lcd_draw_ball(game->player_x, game->player_y, PLAYER1_COLOR);
-    lcd_draw_ball(game->player2_x, game->player2_y, PLAYER2_COLOR);
+    if (dx > 0 && dy < 0)
+    {
+        player2_direction = PLAYER_UP_RIGHT;
+    }
+    else if (dx > 0 && dy > 0)
+    {
+        player2_direction = PLAYER_DOWN_RIGHT;
+    }
+    else if (dx < 0 && dy < 0)
+    {
+        player2_direction = PLAYER_UP_LEFT;
+    }
+    else if (dx < 0 && dy > 0)
+    {
+        player2_direction = PLAYER_DOWN_LEFT;
+    }
+    else if (dx > 0)
+    {
+        player2_direction = PLAYER_RIGHT;
+    }
+    else if (dx < 0)
+    {
+        player2_direction = PLAYER_LEFT;
+    }
+    else if (dy < 0)
+    {
+        player2_direction = PLAYER_UP;
+    }
+    else if (dy > 0)
+    {
+        player2_direction = PLAYER_DOWN;
+    }
+}
 
-    old_x1 = game->player_x;
-    old_y1 = game->player_y;
+    // Spelers tekenen met hun eigen kleur en bewegingsrichting
+    lcd_draw_player(
+        g->player_x,
+        g->player_y,
+        PLAYER1_COLOR,
+        PLAYER1_SHADOW,
+        PLAYER1_HIGHLIGHT,
+        player1_direction
+    );
+
+    lcd_draw_player(
+        g->player2_x,
+        g->player2_y,
+        PLAYER2_COLOR,
+        PLAYER2_SHADOW,
+        PLAYER2_HIGHLIGHT,
+        player2_direction
+    );
+
+    // Huidige posities van beide spelers bewaren voor het volgende frame
+    old_x1 = g->player_x;
+    old_y1 = g->player_y;
 
     old_x2 = game->player2_x;
     old_y2 = game->player2_y;
 }
-
+// Functie om de displaymanager te resetten
 void display_reset(void)
 {
     old_x1 = -1;
     old_y1 = -1;
     old_x2 = -1;
     old_y2 = -1;
+
+    player1_direction = PLAYER_RIGHT;
+    player2_direction = PLAYER_LEFT;
 }
 
 void display_draw_pause_screen(void)
