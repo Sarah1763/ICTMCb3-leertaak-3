@@ -31,9 +31,9 @@
 #define PIXEL_FORMAT_16_BIT 0x55
 
 // Bits voor MEMORY_ACCESS_CONTROL: kolomvolgorde spiegelen en BGR als
-// kleurvolgorde. Zodat het beeld in portretstand goed om en de kleuren klopen
+// kleurvolgorde. Zodat het beeld in landscape goed om en de kleuren kloppen
 
-#define MADCTL_MIRROR_X 0x40
+#define MADCTL_MV  0x20
 #define MADCTL_BGR 0x08
 
 // Wachttijden zodat de controller klaar is voor het volgende commando.
@@ -129,7 +129,7 @@ static void write_address_range(uint8_t command, uint16_t start, uint16_t end)
  * schermgeheugen. CS blijft bewust laag: daarna volgen de pixelkleuren
  * via write_color(), af te sluiten met end_write().
  */
-static void window_begin(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
+void window_begin(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
 {
     select_lcd();
 
@@ -141,13 +141,13 @@ static void window_begin(uint16_t x1, uint16_t y1, uint16_t x2, uint16_t y2)
     set_data_mode();
 }
 
-static void end_write(void)
+void end_write(void)
 {
     deselect_lcd();
 }
 
 // Kleur in RGB565-formaat, hoge byte eerst.
-static void write_color(uint16_t color)
+void write_color(uint16_t color)
 {
     spi_write(color >> 8);
     spi_write(color);
@@ -229,7 +229,7 @@ static void player_line(int x, int y, int start, int end,
         rx = (rx >= 0) ? (rx + 50) / 100 : (rx - 50) / 100;
         ry = (ry >= 0) ? (ry + 50) / 100 : (ry - 50) / 100;
 
-        hline(x + rx, x + rx, y + ry, color);
+        draw_horizontal_line(x + rx, x + rx, y + ry, color);
     }
 }
 // De speler als sprite tekenen bij een diagonale bewegingsrichting
@@ -336,7 +336,7 @@ static void player_diagonal(int x, int y, uint16_t color,
                 col++;
             }
 
-            hline(x + start - 6, x + col - 1 - 6,
+            draw_horizontal_line(x + start - 6, x + col - 1 - 6,
                   y + row - 6, pixel_color);
         }
     }
@@ -396,7 +396,7 @@ void lcd_draw_player(int x, int y, uint16_t color,
     player_line(x, y, -4, -1, -1, highlight, direction);
 }
 
-void lcd_fill_screen(uint16_t c)
+void lcd_fill_screen(uint16_t color)
 {
     // uint32_t is nodig want 240 x 320 = 76800 pixels
     const uint32_t pixel_count = (uint32_t)LCD_WIDTH * LCD_HEIGHT;
@@ -428,8 +428,7 @@ void lcd_init(void)
     _delay_ms(SLEEP_OUT_DELAY_MS);
 
     send_command_byte(LCD_CMD_PIXEL_FORMAT, PIXEL_FORMAT_16_BIT);
-    send_command_byte(LCD_CMD_MEMORY_ACCESS_CONTROL,
-                      MADCTL_MIRROR_X | MADCTL_BGR);
+    send_command_byte(LCD_CMD_MEMORY_ACCESS_CONTROL, MADCTL_MV | MADCTL_BGR);
     send_command_data(LCD_CMD_FRAME_RATE_CONTROL, FRAME_RATE_SETTINGS,
                       sizeof(FRAME_RATE_SETTINGS));
     send_command_data(LCD_CMD_DISPLAY_FUNCTION_CONTROL,
@@ -469,7 +468,7 @@ void lcd_draw_char(int x, int y, char c, uint16_t color, uint16_t bg, uint8_t sc
             {
                 for (uint8_t dy = 0; dy < scale; dy++)
                 {
-                    hline(
+                    draw_horizontal_line(
                         x + col * scale + dx,
                         x + col * scale + dx,
                         y + row * scale + dy,
@@ -494,18 +493,18 @@ void lcd_draw_string(int x, int y, const char *str, uint16_t color, uint16_t bg,
 
 void lcd_draw_rect(int x, int y, int width, int height, uint16_t color)
 {
-    hline(x, x + width - 1, y, color);
+    draw_horizontal_line(x, x + width - 1, y, color);
 
-    hline(x, x + width - 1, y + height - 1, color);
+    draw_horizontal_line(x, x + width - 1, y + height - 1, color);
 
     for (int i = 0; i < height; i++)
     {
-        hline(x, x, y + i, color);
+        draw_horizontal_line(x, x, y + i, color);
     }
 
     for (int i = 0; i < height; i++)
     {
-        hline(x + width - 1, x + width - 1, y + i, color);
+        draw_horizontal_line(x + width - 1, x + width - 1, y + i, color);
     }
 }
 
@@ -536,19 +535,6 @@ void lcd_fill_rect(int x, int y, int width, int height, uint16_t color)
     end_write();
 }
 
-void lcd_draw_background(void)
-{
-    // Scherm tijdelijk uitschakelen
-    command(0x28);
-
-    // Volledige achtergrond inclusief details tekenen
-    lcd_draw_background_region(0, HUD_HEIGHT, LCD_WIDTH, LCD_HEIGHT - HUD_HEIGHT);
-    lcd_draw_hud();
-
-    // Scherm weer inschakelen
-    command(0x29);
-}
-
 void draw_trophy(int x, int y, uint16_t color)
 {
     lcd_draw_rect(x + 9, y + 2, 14, 12, color);
@@ -563,71 +549,71 @@ void draw_trophy(int x, int y, uint16_t color)
 
 void draw_speaker(int x, int y, uint16_t color)
 {
-    hline(x + 11, x + 12, y + 7, color);
-    hline(x + 9, x + 12, y + 8, color);
-    hline(x + 7, x + 12, y + 9, color);
-    hline(x + 5, x + 12, y + 10, color);
-    hline(x + 3, x + 12, y + 11, color);
-    hline(x + 3, x + 12, y + 12, color);
-    hline(x + 3, x + 12, y + 13, color);
-    hline(x + 5, x + 12, y + 14, color);
-    hline(x + 7, x + 12, y + 15, color);
-    hline(x + 9, x + 12, y + 16, color);
-    hline(x + 11, x + 12, y + 17, color);
+    draw_horizontal_line(x + 11, x + 12, y + 7, color);
+    draw_horizontal_line(x + 9, x + 12, y + 8, color);
+    draw_horizontal_line(x + 7, x + 12, y + 9, color);
+    draw_horizontal_line(x + 5, x + 12, y + 10, color);
+    draw_horizontal_line(x + 3, x + 12, y + 11, color);
+    draw_horizontal_line(x + 3, x + 12, y + 12, color);
+    draw_horizontal_line(x + 3, x + 12, y + 13, color);
+    draw_horizontal_line(x + 5, x + 12, y + 14, color);
+    draw_horizontal_line(x + 7, x + 12, y + 15, color);
+    draw_horizontal_line(x + 9, x + 12, y + 16, color);
+    draw_horizontal_line(x + 11, x + 12, y + 17, color);
 
-    hline(x + 15, x + 16, y + 7,  color);
-    hline(x + 17, x + 18, y + 8,  color);
-    hline(x + 18, x + 19, y + 9,  color);
-    hline(x + 19, x + 20, y + 10, color);
-    hline(x + 19, x + 20, y + 11, color);
-    hline(x + 20, x + 21, y + 12, color);
-    hline(x + 20, x + 21, y + 13, color);
-    hline(x + 19, x + 20, y + 14, color);
-    hline(x + 19, x + 20, y + 15, color);
-    hline(x + 18, x + 19, y + 16, color);
-    hline(x + 17, x + 18, y + 17, color);
-    hline(x + 15, x + 16, y + 18, color);
+    draw_horizontal_line(x + 15, x + 16, y + 7,  color);
+    draw_horizontal_line(x + 17, x + 18, y + 8,  color);
+    draw_horizontal_line(x + 18, x + 19, y + 9,  color);
+    draw_horizontal_line(x + 19, x + 20, y + 10, color);
+    draw_horizontal_line(x + 19, x + 20, y + 11, color);
+    draw_horizontal_line(x + 20, x + 21, y + 12, color);
+    draw_horizontal_line(x + 20, x + 21, y + 13, color);
+    draw_horizontal_line(x + 19, x + 20, y + 14, color);
+    draw_horizontal_line(x + 19, x + 20, y + 15, color);
+    draw_horizontal_line(x + 18, x + 19, y + 16, color);
+    draw_horizontal_line(x + 17, x + 18, y + 17, color);
+    draw_horizontal_line(x + 15, x + 16, y + 18, color);
 
-    hline(x + 20, x + 21, y + 3,  color);
-    hline(x + 22, x + 23, y + 4,  color);
-    hline(x + 23, x + 24, y + 5,  color);
-    hline(x + 24, x + 25, y + 6,  color);
-    hline(x + 25, x + 26, y + 7,  color);
-    hline(x + 26, x + 27, y + 8,  color);
-    hline(x + 26, x + 27, y + 9,  color);
-    hline(x + 27, x + 28, y + 10, color);
-    hline(x + 27, x + 28, y + 11, color);
-    hline(x + 27, x + 28, y + 12, color);
-    hline(x + 27, x + 28, y + 13, color);
-    hline(x + 27, x + 28, y + 14, color);
-    hline(x + 26, x + 27, y + 15, color);
-    hline(x + 26, x + 27, y + 16, color);
-    hline(x + 25, x + 26, y + 17, color);
-    hline(x + 24, x + 25, y + 18, color);
-    hline(x + 23, x + 24, y + 19, color);
-    hline(x + 22, x + 23, y + 20, color);
-    hline(x + 20, x + 21, y + 21, color);
+    draw_horizontal_line(x + 20, x + 21, y + 3,  color);
+    draw_horizontal_line(x + 22, x + 23, y + 4,  color);
+    draw_horizontal_line(x + 23, x + 24, y + 5,  color);
+    draw_horizontal_line(x + 24, x + 25, y + 6,  color);
+    draw_horizontal_line(x + 25, x + 26, y + 7,  color);
+    draw_horizontal_line(x + 26, x + 27, y + 8,  color);
+    draw_horizontal_line(x + 26, x + 27, y + 9,  color);
+    draw_horizontal_line(x + 27, x + 28, y + 10, color);
+    draw_horizontal_line(x + 27, x + 28, y + 11, color);
+    draw_horizontal_line(x + 27, x + 28, y + 12, color);
+    draw_horizontal_line(x + 27, x + 28, y + 13, color);
+    draw_horizontal_line(x + 27, x + 28, y + 14, color);
+    draw_horizontal_line(x + 26, x + 27, y + 15, color);
+    draw_horizontal_line(x + 26, x + 27, y + 16, color);
+    draw_horizontal_line(x + 25, x + 26, y + 17, color);
+    draw_horizontal_line(x + 24, x + 25, y + 18, color);
+    draw_horizontal_line(x + 23, x + 24, y + 19, color);
+    draw_horizontal_line(x + 22, x + 23, y + 20, color);
+    draw_horizontal_line(x + 20, x + 21, y + 21, color);
 }
 
 void draw_heart(int x, int y)
 {
     uint16_t color = RED;
 
-    hline(x + 2,  x + 5,  y,      color);
-    hline(x + 9, x + 12, y,      color);
+    draw_horizontal_line(x + 2,  x + 5,  y,      color);
+    draw_horizontal_line(x + 9, x + 12, y,      color);
 
-    hline(x + 1,  x + 6,  y + 1,  color);
-    hline(x + 8,  x + 13, y + 1,  color);
+    draw_horizontal_line(x + 1,  x + 6,  y + 1,  color);
+    draw_horizontal_line(x + 8,  x + 13, y + 1,  color);
 
-    hline(x,      x + 14, y + 2,  color);
-    hline(x,      x + 14, y + 3,  color);
-    hline(x + 1,  x + 13, y + 4,  color);
-    hline(x + 2,  x + 12, y + 5,  color);
-    hline(x + 3,  x + 11, y + 6,  color);
-    hline(x + 4,  x + 10, y + 7,  color);
-    hline(x + 5,  x + 9,  y + 8,  color);
-    hline(x + 6,  x + 8,  y + 9,  color);
-    hline(x + 7,  x + 7,  y + 10, color);
+    draw_horizontal_line(x,      x + 14, y + 2,  color);
+    draw_horizontal_line(x,      x + 14, y + 3,  color);
+    draw_horizontal_line(x + 1,  x + 13, y + 4,  color);
+    draw_horizontal_line(x + 2,  x + 12, y + 5,  color);
+    draw_horizontal_line(x + 3,  x + 11, y + 6,  color);
+    draw_horizontal_line(x + 4,  x + 10, y + 7,  color);
+    draw_horizontal_line(x + 5,  x + 9,  y + 8,  color);
+    draw_horizontal_line(x + 6,  x + 8,  y + 9,  color);
+    draw_horizontal_line(x + 7,  x + 7,  y + 10, color);
 }
 
 // Het aantal resterende levens van de speler in de HUD tekenen
@@ -689,4 +675,17 @@ void lcd_draw_clock(void)
 
     lcd_fill_rect(145, 5, 65, 20, BLACK);
     lcd_draw_string(148, 10, buffer, WHITE, BLACK, 1);
+}
+
+void lcd_draw_background(void)
+{
+    // Scherm tijdelijk uitschakelen
+    send_command(0x28);
+
+    // Volledige achtergrond inclusief details tekenen
+    lcd_draw_background_region(0, HUD_HEIGHT, LCD_WIDTH, LCD_HEIGHT - HUD_HEIGHT);
+    lcd_draw_hud();
+
+    // Scherm weer inschakelen
+    send_command(0x29);
 }

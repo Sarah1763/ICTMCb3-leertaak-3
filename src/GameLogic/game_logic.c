@@ -22,7 +22,7 @@
 // Grenzen voor het middelpunt, zodat de hele bal op het scherm blijft.
 #define BALL_MIN_X BALL_RADIUS
 #define BALL_MAX_X (LCD_WIDTH - BALL_RADIUS - 1)
-#define BALL_MIN_Y BALL_RADIUS
+#define BALL_MIN_Y BALL_RADIUS + HUD_HEIGHT
 #define BALL_MAX_Y (LCD_HEIGHT - BALL_RADIUS - 1)
 
 void game_init(GameState *game)
@@ -67,7 +67,6 @@ void game_update_player(GameState *game, const ControllerInput *input,
             *x += BALL_STEP;
         }
 
-        // De y-richting is omgedraaid dit moet nog aangepast worden later
         if (input->joy_y < JOY_CENTER_Y - DEAD_ZONE)
         {
             *y += BALL_STEP;
