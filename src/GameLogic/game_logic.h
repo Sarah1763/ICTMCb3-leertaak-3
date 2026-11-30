@@ -15,5 +15,4 @@ typedef struct
 } GameState;
 void game_init(GameState *game);
 void game_update_player(GameState *g, const ControllerInput *i, uint32_t opponent_x , uint32_t opponent_y, int8_t player);
-void game_check_switch(GameState *g);
 #endif

@@ -3,6 +3,13 @@
 #include "background.h"
 #include "../config.h"
 
+// Markeert dat er nog geen vorige positie is voor eerste frame
+#define NO_POSITION (-1)
+
+#define BACKGROUND_COLOR BLACK
+#define PLAYER1_COLOR RED
+#define PLAYER2_COLOR BLUE
+
 static int old_x1 = -1, old_y1 = -1;
 static int old_x2 = -1, old_y2 = -1;
 
@@ -21,7 +28,7 @@ void display_draw_menu(void)
 
     // Verbindingssignaal (linksbovenin)
     lcd_draw_string(10, 10, "O NIET VERBONDEN", WHITE, BLACK, 1);
- 
+
     // Titel
     lcd_draw_string(50, 60, "METEOR MAYHEM", RED, BLACK, 3);
 
@@ -86,33 +93,25 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
     return MENU_NONE;
 }
 
-void display_draw_game(const GameState *g)
+// tekent beide spelers
+void display_draw_player(const GameState *game)
 {
-    static int old_x1 = -1, old_y1 = -1;
-    static int old_x2 = -1, old_y2 = -1;
+    // Laatst getekende posities word bewaard tussen aanroepen.
+    // Zodat we alleen de oude ball verwijderen en niet telkens helescherm refreshen.
+    static int old_x1 = NO_POSITION, old_y1 = NO_POSITION;
+    static int old_x2 = NO_POSITION, old_y2 = NO_POSITION;
 
-    // Oude positie speler 1 herstellen
-    if (old_x1 >= 0 &&
-        (old_x1 != g->player_x || old_y1 != g->player_y))
+    // verwijderd eerst de oude bal en tekent daarna de nieuwe.
+    if (old_x1 != NO_POSITION
+        && (old_x1 != game->player_x || old_y1 != game->player_y))
     {
-        lcd_draw_background_region(
-            old_x1 - BALL_RADIUS,
-            old_y1 - BALL_RADIUS,
-            BALL_RADIUS * 2 + 1,
-            BALL_RADIUS * 2 + 1
-        );
+        lcd_draw_ball(old_x1, old_y1, BACKGROUND_COLOR);
     }
 
-    // Oude positie speler 2 herstellen
-    if (old_x2 >= 0 &&
-        (old_x2 != g->player2_x || old_y2 != g->player2_y))
+    if (old_x2 != NO_POSITION
+        && (old_x2 != game->player2_x || old_y2 != game->player2_y))
     {
-        lcd_draw_background_region(
-            old_x2 - BALL_RADIUS,
-            old_y2 - BALL_RADIUS,
-            BALL_RADIUS * 2 + 1,
-            BALL_RADIUS * 2 + 1
-        );
+        lcd_draw_ball(old_x2, old_y2, BACKGROUND_COLOR);
     }
     // Bewegingsrichting speler 1 bepalen
 if (old_x1 >= 0 && old_y1 >= 0)
@@ -217,8 +216,8 @@ if (old_x2 >= 0 && old_y2 >= 0)
     old_x1 = g->player_x;
     old_y1 = g->player_y;
 
-    old_x2 = g->player2_x;
-    old_y2 = g->player2_y;
+    old_x2 = game->player2_x;
+    old_y2 = game->player2_y;
 }
 // Functie om de displaymanager te resetten
 void display_reset(void)
@@ -230,4 +229,20 @@ void display_reset(void)
 
     player1_direction = PLAYER_RIGHT;
     player2_direction = PLAYER_LEFT;
+}
+
+void display_draw_pause_screen(void)
+{
+    lcd_fill_screen(BLACK);
+
+    // Titel pauzescherm
+    lcd_draw_string(106, 40, "PAUZE", YELLOW, BLACK, 3);
+
+    // Knop voor hervatten
+    lcd_draw_rect(45, 85, 230, 40, WHITE);
+    lcd_draw_string(106, 98, "HERVATTEN", WHITE, BLACK, 2);
+
+    // Knop voor terugkeren naar hoofdmenu
+    lcd_draw_rect(45, 145, 230, 40, WHITE);
+    lcd_draw_string(106, 158, "HOOFDMENU", WHITE, BLACK, 2);
 }
