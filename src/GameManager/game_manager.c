@@ -26,9 +26,6 @@ void game_manager_init(void)
     ir_init();
     multiplayer_init();
     display_init();
-
-    // Startpositie direct tekenen, anders blijft het scherm leeg.
-    display_draw_game(&game);
     game_timer_init();
 
     current_screen = MENU;
@@ -111,8 +108,7 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
         }
 
         lcd_draw_clock();
-        game_check_switch(&game);
         multiplayer_update(&game);
-        display_draw_game(&game);
+        display_draw_player(&game);
     }
 }

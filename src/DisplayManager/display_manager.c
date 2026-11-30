@@ -105,98 +105,108 @@ void display_draw_player(const GameState *game)
     if (old_x1 != NO_POSITION
         && (old_x1 != game->player_x || old_y1 != game->player_y))
     {
-        lcd_draw_ball(old_x1, old_y1, BACKGROUND_COLOR);
+        lcd_draw_background_region(
+            old_x1 - BALL_RADIUS,
+            old_y1 - BALL_RADIUS,
+            BALL_RADIUS * 2 + 1,
+            BALL_RADIUS * 2 + 1
+        );
     }
 
     if (old_x2 != NO_POSITION
         && (old_x2 != game->player2_x || old_y2 != game->player2_y))
     {
-        lcd_draw_ball(old_x2, old_y2, BACKGROUND_COLOR);
+        lcd_draw_background_region(
+            old_x2 - BALL_RADIUS,
+            old_y2 - BALL_RADIUS,
+            BALL_RADIUS * 2 + 1,
+            BALL_RADIUS * 2 + 1
+        );
     }
     // Bewegingsrichting speler 1 bepalen
-if (old_x1 >= 0 && old_y1 >= 0)
-{
-    int dx = g->player_x - old_x1;
-    int dy = g->player_y - old_y1;
+    if (old_x1 >= 0 && old_y1 >= 0)
+    {
+        int dx = game->player_x - old_x1;
+        int dy = game->player_y - old_y1;
 
-    if (dx > 0 && dy < 0)
-    {
-        player1_direction = PLAYER_UP_RIGHT;
+        if (dx > 0 && dy < 0)
+        {
+            player1_direction = PLAYER_UP_RIGHT;
+        }
+        else if (dx > 0 && dy > 0)
+        {
+            player1_direction = PLAYER_DOWN_RIGHT;
+        }
+        else if (dx < 0 && dy < 0)
+        {
+            player1_direction = PLAYER_UP_LEFT;
+        }
+        else if (dx < 0 && dy > 0)
+        {
+            player1_direction = PLAYER_DOWN_LEFT;
+        }
+        else if (dx > 0)
+        {
+            player1_direction = PLAYER_RIGHT;
+        }
+        else if (dx < 0)
+        {
+            player1_direction = PLAYER_LEFT;
+        }
+        else if (dy < 0)
+        {
+            player1_direction = PLAYER_UP;
+        }
+        else if (dy > 0)
+        {
+            player1_direction = PLAYER_DOWN;
+        }
     }
-    else if (dx > 0 && dy > 0)
-    {
-        player1_direction = PLAYER_DOWN_RIGHT;
-    }
-    else if (dx < 0 && dy < 0)
-    {
-        player1_direction = PLAYER_UP_LEFT;
-    }
-    else if (dx < 0 && dy > 0)
-    {
-        player1_direction = PLAYER_DOWN_LEFT;
-    }
-    else if (dx > 0)
-    {
-        player1_direction = PLAYER_RIGHT;
-    }
-    else if (dx < 0)
-    {
-        player1_direction = PLAYER_LEFT;
-    }
-    else if (dy < 0)
-    {
-        player1_direction = PLAYER_UP;
-    }
-    else if (dy > 0)
-    {
-        player1_direction = PLAYER_DOWN;
-    }
-}
 
-// Bewegingsrichting speler 2 bepalen
-if (old_x2 >= 0 && old_y2 >= 0)
-{
-    int dx = g->player2_x - old_x2;
-    int dy = g->player2_y - old_y2;
+    // Bewegingsrichting speler 2 bepalen
+    if (old_x2 >= 0 && old_y2 >= 0)
+    {
+        int dx = game->player2_x - old_x2;
+        int dy = game->player2_y - old_y2;
 
-    if (dx > 0 && dy < 0)
-    {
-        player2_direction = PLAYER_UP_RIGHT;
+        if (dx > 0 && dy < 0)
+        {
+            player2_direction = PLAYER_UP_RIGHT;
+        }
+        else if (dx > 0 && dy > 0)
+        {
+            player2_direction = PLAYER_DOWN_RIGHT;
+        }
+        else if (dx < 0 && dy < 0)
+        {
+            player2_direction = PLAYER_UP_LEFT;
+        }
+        else if (dx < 0 && dy > 0)
+        {
+            player2_direction = PLAYER_DOWN_LEFT;
+        }
+        else if (dx > 0)
+        {
+            player2_direction = PLAYER_RIGHT;
+        }
+        else if (dx < 0)
+        {
+            player2_direction = PLAYER_LEFT;
+        }
+        else if (dy < 0)
+        {
+            player2_direction = PLAYER_UP;
+        }
+        else if (dy > 0)
+        {
+            player2_direction = PLAYER_DOWN;
+        }
     }
-    else if (dx > 0 && dy > 0)
-    {
-        player2_direction = PLAYER_DOWN_RIGHT;
-    }
-    else if (dx < 0 && dy < 0)
-    {
-        player2_direction = PLAYER_UP_LEFT;
-    }
-    else if (dx < 0 && dy > 0)
-    {
-        player2_direction = PLAYER_DOWN_LEFT;
-    }
-    else if (dx > 0)
-    {
-        player2_direction = PLAYER_RIGHT;
-    }
-    else if (dx < 0)
-    {
-        player2_direction = PLAYER_LEFT;
-    }
-    else if (dy < 0)
-    {
-        player2_direction = PLAYER_UP;
-    }
-    else if (dy > 0)
-    {
-        player2_direction = PLAYER_DOWN;
-    }
-}
 
     // Spelers tekenen met hun eigen kleur en bewegingsrichting
     lcd_draw_player(
-        g->player_x,
-        g->player_y,
+        game->player_x,
+        game->player_y,
         PLAYER1_COLOR,
         PLAYER1_SHADOW,
         PLAYER1_HIGHLIGHT,
@@ -204,8 +214,8 @@ if (old_x2 >= 0 && old_y2 >= 0)
     );
 
     lcd_draw_player(
-        g->player2_x,
-        g->player2_y,
+        game->player2_x,
+        game->player2_y,
         PLAYER2_COLOR,
         PLAYER2_SHADOW,
         PLAYER2_HIGHLIGHT,
@@ -213,8 +223,8 @@ if (old_x2 >= 0 && old_y2 >= 0)
     );
 
     // Huidige posities van beide spelers bewaren voor het volgende frame
-    old_x1 = g->player_x;
-    old_y1 = g->player_y;
+    old_x1 = game->player_x;
+    old_y1 = game->player_y;
 
     old_x2 = game->player2_x;
     old_y2 = game->player2_y;
