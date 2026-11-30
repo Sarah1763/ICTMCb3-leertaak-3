@@ -159,11 +159,125 @@ static void player_line(int x, int y, int start, int end,
         hline(x + rx, x + rx, y + ry, color);
     }
 }
+static void player_diagonal(int x, int y, uint16_t color,
+                            uint16_t shadow, uint16_t highlight,
+                            uint8_t direction)
+{
+    const char sprite[13][14] =
+{
+    "....OOOOO....",
+    "..OORROSSOO..",
+    ".OORLRRSSSOO.",
+    "OORRLLLRSSSO.",
+    "ORRRRLLRRSSO.",
+    "ORRRRRLRRRSHO",
+    "OORRRRRRRLHHO",
+    "OSSRRRRRLOHHO",
+    "OSSSRRRLOOO..",
+    "OOSSSRLOO....",
+    ".OOSSSHO.....",
+    "..OOOHHO.....",
+    ".....OO......"
+};
+
+    for (int row = 0; row < 13; row++)
+    {
+        int col = 0;
+
+        while (col < 13)
+        {
+            int start = col;
+            char pixel;
+
+            int sx = col;
+            int sy = row;
+
+            switch (direction)
+            {
+                case PLAYER_DOWN_LEFT:
+                    sx = row;
+                    sy = 12 - col;
+                    break;
+
+                case PLAYER_UP_LEFT:
+                    sx = 12 - col;
+                    sy = 12 - row;
+                    break;
+
+                case PLAYER_UP_RIGHT:
+                    sx = 12 - row;
+                    sy = col;
+                    break;
+            }
+
+            pixel = sprite[sy][sx];
+
+            if (pixel == '.')
+            {
+                col++;
+                continue;
+            }
+
+            uint16_t pixel_color;
+
+            switch (pixel)
+            {
+                case 'O': pixel_color = PLAYER_OUTLINE; break;
+                case 'S': pixel_color = shadow; break;
+                case 'H': pixel_color = PLAYER_SKIN; break;
+                case 'L': pixel_color = highlight; break;
+                default:  pixel_color = color; break;
+            }
+
+            col++;
+
+            while (col < 13)
+            {
+                sx = col;
+                sy = row;
+
+                switch (direction)
+                {
+                    case PLAYER_DOWN_LEFT:
+                        sx = row;
+                        sy = 12 - col;
+                        break;
+
+                    case PLAYER_UP_LEFT:
+                        sx = 12 - col;
+                        sy = 12 - row;
+                        break;
+
+                    case PLAYER_UP_RIGHT:
+                        sx = 12 - row;
+                        sy = col;
+                        break;
+                }
+
+                if (sprite[sy][sx] != pixel)
+                {
+                    break;
+                }
+
+                col++;
+            }
+
+            hline(x + start - 6, x + col - 1 - 6,
+                  y + row - 6, pixel_color);
+        }
+    }
+}
 
 void lcd_draw_player(int x, int y, uint16_t color,
                      uint16_t shadow, uint16_t highlight,
                      uint8_t direction)
 {
+    if (direction % 2 == 1)
+    {
+        player_diagonal(x, y, color, shadow,
+                        highlight, direction);
+        return;
+    }
     player_line(x, y, -2, 1, -6, PLAYER_OUTLINE, direction);
     player_line(x, y, -3, 4, -5, PLAYER_OUTLINE, direction);
     player_line(x, y, -4, 5, -4, PLAYER_OUTLINE, direction);
