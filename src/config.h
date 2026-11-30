@@ -31,6 +31,10 @@
 #define PLAYER_OUTLINE    0x18E3
 #define PLAYER_SKIN       0xDCCC
 
+#define PLAYER2_COLOR     0x249F
+#define PLAYER2_SHADOW    0x1152
+#define PLAYER2_HIGHLIGHT 0xA65F
+
 #define PLAYER_RIGHT      0
 #define PLAYER_DOWN_RIGHT 1
 #define PLAYER_DOWN       2

@@ -7,6 +7,7 @@ static int old_x1 = -1, old_y1 = -1;
 static int old_x2 = -1, old_y2 = -1;
 
 static uint8_t player1_direction = PLAYER_RIGHT;
+static uint8_t player2_direction = PLAYER_LEFT;
 
 void display_init(void) 
 { 
@@ -152,6 +153,45 @@ if (old_x1 >= 0 && old_y1 >= 0)
     }
 }
 
+if (old_x2 >= 0 && old_y2 >= 0)
+{
+    int dx = g->player2_x - old_x2;
+    int dy = g->player2_y - old_y2;
+
+    if (dx > 0 && dy < 0)
+    {
+        player2_direction = PLAYER_UP_RIGHT;
+    }
+    else if (dx > 0 && dy > 0)
+    {
+        player2_direction = PLAYER_DOWN_RIGHT;
+    }
+    else if (dx < 0 && dy < 0)
+    {
+        player2_direction = PLAYER_UP_LEFT;
+    }
+    else if (dx < 0 && dy > 0)
+    {
+        player2_direction = PLAYER_DOWN_LEFT;
+    }
+    else if (dx > 0)
+    {
+        player2_direction = PLAYER_RIGHT;
+    }
+    else if (dx < 0)
+    {
+        player2_direction = PLAYER_LEFT;
+    }
+    else if (dy < 0)
+    {
+        player2_direction = PLAYER_UP;
+    }
+    else if (dy > 0)
+    {
+        player2_direction = PLAYER_DOWN;
+    }
+}
+
     lcd_draw_player(
         g->player_x,
         g->player_y,
@@ -161,7 +201,14 @@ if (old_x1 >= 0 && old_y1 >= 0)
         player1_direction
     );
 
-    lcd_draw_ball(g->player2_x, g->player2_y, BLUE);
+    lcd_draw_player(
+        g->player2_x,
+        g->player2_y,
+        PLAYER2_COLOR,
+        PLAYER2_SHADOW,
+        PLAYER2_HIGHLIGHT,
+        player2_direction
+    );
 
     old_x1 = g->player_x;
     old_y1 = g->player_y;
@@ -176,4 +223,7 @@ void display_reset(void)
     old_y1 = -1;
     old_x2 = -1;
     old_y2 = -1;
+
+    player1_direction = PLAYER_RIGHT;
+    player2_direction = PLAYER_LEFT;
 }
