@@ -1,33 +1,14 @@
 #include "../config.h"
 #include "ir_transmitter.h"
-
+#include "ir_protocol.h"
 #include <util/delay.h>
 
 // led moet op PD6, dat is OC0A en die pin kan timer0 zelf togglen
 #define IR_TX_BIT PD6
 
-// 16MHz / (2 * (210 + 1)) = ongeveer 38kHz, dat verwacht de ontvanger
-#define IR_CARRIER_OCR 210
-
-// tijden in us, moeten binnen de grenzen van ir_receiver.c vallen
-#define HEADER_MARK_US 3000
-#define HEADER_SPACE_US 1500
-#define BIT_MARK_US 500
-#define ZERO_SPACE_US 500
-#define ONE_SPACE_US 1500
-#define STOP_MARK_US 500
-#define FRAME_GAP_US 3000
-
 #define DELAY_STEP_US 10
 
-// zelfde ID als in ir_receiver.c, anders keurt die alles af
-#define IR_FRAME_ID 0xA7
-
 #define BITS_PER_BYTE 8
-#define MSB_MASK 0x80
-
-// x hoog, x laag, y hoog, y laag, checksum
-#define PAYLOAD_LENGTH 5
 
 // timer nog niet starten, dat gebeurt pas in ir_mark
 void ir_transmitter_init(void)
@@ -37,7 +18,7 @@ void ir_transmitter_init(void)
     TCCR0A = 0;
     TCCR0B = 0;
     TCNT0 = 0;
-    OCR0A = IR_CARRIER_OCR;
+    OCR0A = IR_CARRIER_LIMIT;
 }
 
 // _delay_us wil een vaste waarde, daarom wachten in stapjes van 10us
@@ -79,44 +60,19 @@ static void ir_space(uint16_t us)
 // korte space is een 0, lange space is een 1
 static void send_bit(uint8_t bit)
 {
-    ir_mark(BIT_MARK_US);
-    ir_space(bit ? ONE_SPACE_US : ZERO_SPACE_US);
+    ir_mark(IR_BIT_PULSE_US);
+    ir_space(bit ? IR_ZERO_PAUSE_US : IR_ONE_PAUSE_US);
 }
 
-// MSB eerst
-static void send_byte(uint8_t value)
-{
-    for (uint8_t i = 0; i < BITS_PER_BYTE; i++)
-    {
-        send_bit((value & MSB_MASK) != 0);
-        value <<= 1;
-    }
-}
+void ir_transmitter_send_frame(uint32_t frame) {
+    ir_mark(IR_START_PULSE_US);
+    ir_space(IR_START_PAUSE_US);
 
-
-// frame: header, ID, x, y, checksum en dan nog een stop mark
-// checksum is gewoon xor van het ID en de 4 bytes van x en y
-
-void ir_transmitter_send_position(uint16_t x, uint16_t y)
-{
-    uint8_t payload[PAYLOAD_LENGTH];
-
-    payload[0] = x >> 8;
-    payload[1] = x;
-    payload[2] = y >> 8;
-    payload[3] = y;
-    payload[4] = IR_FRAME_ID ^ payload[0] ^ payload[1]
-                 ^ payload[2] ^ payload[3];
-
-    ir_mark(HEADER_MARK_US);
-    ir_space(HEADER_SPACE_US);
-    send_byte(IR_FRAME_ID);
-
-    for (uint8_t i = 0; i < PAYLOAD_LENGTH; i++)
-    {
-        send_byte(payload[i]);
+    for (uint8_t n = 0; n < IR_FRAME_BITS; n++) {
+        uint8_t bit = (frame >> (IR_FRAME_BITS - 1 - n)) & 1;
+        send_bit(bit);
     }
 
-    ir_mark(STOP_MARK_US);
-    ir_space(FRAME_GAP_US);
+    ir_mark(IR_STOP_PULSE_US);
+    ir_space(10000); /// TEMP GEBRUIK STRAKS IR_AFTER_SEND_PAUSE_US
 }

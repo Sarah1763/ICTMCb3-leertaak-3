@@ -4,6 +4,9 @@
 #include "GameLogic/game_logic.h"
 #include "Debug/debug.h"
 #include "IRCommunication/ir_communication.h"
+#include "IRCommunication/ir_transmitter.h"
+#include "DisplayManager/game_timer.h"
+
 
 uint16_t opponent_x = 0;
 uint16_t opponent_y = 0;
