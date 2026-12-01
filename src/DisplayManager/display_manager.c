@@ -236,6 +236,25 @@ void display_reset(void)
     old_y1 = -1;
     old_x2 = -1;
     old_y2 = -1;
+}
+
+void display_draw_game_over_screen(void)
+{
+    lcd_fill_screen(BLACK);
+
+    // Titel
+    lcd_draw_string(79, 30, "GAME OVER", RED, BLACK, 3);
+
+    // Melding einde spel
+    lcd_draw_string(76, 65, "SPEL AFGELOPEN", WHITE, BLACK, 2);
+
+    // Knop opnieuw spelen
+    lcd_draw_rect(45, 100, 230, 40, WHITE);
+    lcd_draw_string(76, 113, "OPNIEUW SPELEN", WHITE, BLACK, 2);
+
+    // Knop hoofdmenu
+    lcd_draw_rect(45, 160, 230, 40, WHITE);
+    lcd_draw_string(106, 173, "HOOFDMENU", WHITE, BLACK, 2);
 
     player1_direction = PLAYER_RIGHT;
     player2_direction = PLAYER_LEFT;
