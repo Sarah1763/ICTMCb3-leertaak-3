@@ -9,6 +9,25 @@ uint16_t opponent_x = 0;
 uint16_t opponent_y = 0;
 uint8_t opponent_received = 0;
 
+#define IR_TEST_MODE 1  // 1 = testprogramma, 0 = echte game
+#define IS_CONSOLE_A 1  // console A = 1, console B = 0
+
+#if IR_TEST_MODE
+
+int main(void)
+{
+    debug_init();
+    ir_init();
+    debug_send_string("Testmodus\r\n");
+
+    while (1)
+    {
+        // hier komt per stap de testcode
+    }
+}
+
+#else
+
 int main(void)
 {
 
@@ -36,3 +55,5 @@ int main(void)
 
     return 0;
 }
+
+#endif

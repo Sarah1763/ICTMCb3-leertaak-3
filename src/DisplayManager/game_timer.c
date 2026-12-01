@@ -1,6 +1,7 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include <util/atomic.h>
+#include "game_timer.h"
 
 volatile uint32_t game_seconds = 0;
 static volatile uint16_t millisecond_counter = 0;
