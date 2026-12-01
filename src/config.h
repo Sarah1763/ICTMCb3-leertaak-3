@@ -25,6 +25,25 @@
 #define CYAN    0x07FF
 #define MAGENTA 0xF81F
 
+#define PLAYER1_COLOR     0xE1E7
+#define PLAYER1_SHADOW    0x9124
+#define PLAYER1_HIGHLIGHT 0xFDF7
+#define PLAYER_OUTLINE    0x18E3
+#define PLAYER_SKIN       0xDCCC
+
+#define PLAYER2_COLOR     0x249F
+#define PLAYER2_SHADOW    0x1152
+#define PLAYER2_HIGHLIGHT 0xA65F
+
+#define PLAYER_RIGHT      0
+#define PLAYER_DOWN_RIGHT 1
+#define PLAYER_DOWN       2
+#define PLAYER_DOWN_LEFT  3
+#define PLAYER_LEFT       4
+#define PLAYER_UP_LEFT    5
+#define PLAYER_UP         6
+#define PLAYER_UP_RIGHT   7
+
 #define BALL_RADIUS 6
 #define BALL_STEP 2
 #define JOY_CENTER_X 128

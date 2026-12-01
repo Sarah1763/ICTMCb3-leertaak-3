@@ -1,11 +1,12 @@
 #ifndef DISPLAY_MANAGER_H
 #define DISPLAY_MANAGER_H
+
 #include "../GameLogic/game_logic.h"
 #include <stdint.h>
 
 void display_init(void);
 void display_draw_menu(void);
-void display_draw_game(const GameState *game);
+void display_draw_player(const GameState *game);
 void display_reset(void);
 
 typedef enum
@@ -21,5 +22,6 @@ typedef enum
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y);
 
 void display_draw_game_over_screen(void);
+void display_draw_pause_screen(void);
 
 #endif
