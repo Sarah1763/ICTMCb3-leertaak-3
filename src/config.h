@@ -47,12 +47,15 @@
 #define BALL_RADIUS 6
 #define BALL_STEP 2
 
-#define METEOR_RADIUS 15
+#define METEOR_RADIUS 20
 
 #define JOY_CENTER_X 128
 #define JOY_CENTER_Y 139
 #define DEAD_ZONE 15
 #define TWI_TIMEOUT 60000UL
+
+#define METEOR_WARNING_TIME 2
+#define SURVIVAL_DURATION_SECONDS 600
 
 extern uint16_t opponent_x;
 extern uint16_t opponent_y;

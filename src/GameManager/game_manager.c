@@ -5,13 +5,23 @@
 #include "../MultiplayerManager/multiplayer_manager.h"
 #include "../IRCommunication/ir_communication.h"
 #include "../DisplayManager/display_manager.h"
+#include "../GameLogic/meteor_logic.h"
+#include "../DisplayManager/meteor.h"
+#include "../DisplayManager/background.h"
+#include "../DisplayManager/game_timer.h"
 #include "../config.h"
 #include <stdint.h>
+#include <stddef.h>
 
 static GameState game;
 GameScreen current_screen = MENU;
 static uint8_t touch_was_pressed = 0;
 uint8_t player_lives = 3;
+
+static uint16_t meteor_seed = 0;
+
+// Index van de eerstvolgende onverwerkte meteoriet
+static uint16_t current_meteor_index = 0;
 
 void game_manager_init(void)
 {
@@ -33,6 +43,59 @@ void game_manager_init(void)
     display_draw_menu();
 }
 
+// Verwerk alle actieve meteorieten
+static void update_meteor(void)
+{
+    uint32_t elapsed_seconds = game_timer_get_seconds();
+    uint16_t meteor_count = meteor_get_count();
+
+    // Verwerk alle meteorieten waarvan de inslagtijd is bereikt
+    while (current_meteor_index < meteor_count)
+    {
+        const MeteorEvent *meteor =
+            meteor_get_event(current_meteor_index);
+
+        if (meteor_get_state(meteor, elapsed_seconds)
+            != METEOR_IMPACT)
+        {
+            break;
+        }
+
+        // Herstel de achtergrond op de inslaglocatie
+        lcd_draw_background_region(
+            meteor->x - METEOR_RADIUS,
+            meteor->y - METEOR_RADIUS,
+            METEOR_RADIUS * 2 + 1,
+            METEOR_RADIUS * 2 + 1
+        );
+
+        // Markeer de meteoriet als verwerkt
+        current_meteor_index++;
+    }
+
+    // Teken alle actieve meteorietwaarschuwingen
+    for (uint16_t i = current_meteor_index;
+         i < meteor_count;
+         i++)
+    {
+        const MeteorEvent *meteor = meteor_get_event(i);
+
+        MeteorState state =
+            meteor_get_state(meteor, elapsed_seconds);
+
+        // De volgende meteorieten zijn nog niet actief
+        if (state == METEOR_WAITING)
+        {
+            break;
+        }
+
+        // Teken de waarschuwing
+        if (state == METEOR_WARNING)
+        {
+            lcd_draw_meteor_warning(meteor->x, meteor->y);
+        }
+    }
+}
 /*
  * Verwerkt één frame: invoer lezen, posities bijwerken, wisselen van
  * speler, multiplayergegevens uitwisselen en het scherm tekenen.
@@ -47,6 +110,9 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
     // MENU
     if (current_screen == MENU)
     {
+        // Verander de seed zolang de speler in het menu zit
+        meteor_seed++;
+
         if (touch_read_lcd(&touch_x, &touch_y))
         {
             if (!touch_was_pressed)
@@ -68,6 +134,14 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
 
                     case MENU_SURVIVAL:
                         debug_send_string("SURVIVAL geselecteerd\r\n");
+
+                        // Genereer de meteorietplanning
+                        meteor_generate_planning(meteor_seed,
+                                                 SURVIVAL_DURATION_SECONDS);
+
+                        // Reset de meteorietstatus voor een nieuw potje
+                        current_meteor_index = 0;
+
                         current_screen = PLAYING;
                         lcd_draw_background();
                         game_timer_start();
@@ -89,6 +163,12 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
         else
         {
             touch_was_pressed = 0;
+            static uint16_t meteor_seed = 0;
+            // Houd bij welke meteoriet aan de beurt is
+            static uint16_t current_meteor_index = 0;
+
+            // Houd bij of de waarschuwing zichtbaar is
+            static uint8_t meteor_warning_visible = 0;
         }
 
         return;
@@ -109,6 +189,7 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
 
         lcd_draw_clock();
         multiplayer_update(&game);
+        update_meteor();
         display_draw_player(&game);
     }
 }
