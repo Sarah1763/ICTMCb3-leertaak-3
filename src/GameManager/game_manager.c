@@ -9,9 +9,9 @@
 #include <stdint.h>
 
 static GameState game;
-GameScreen current_screen = MENU;
 static uint8_t touch_was_pressed = 0;
-uint8_t player_lives = 3;
+static uint8_t loaded_gameover_screen = 0;
+GameScreen current_screen = MENU;
 
 void game_manager_init(void)
 {
@@ -69,7 +69,7 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
                     case MENU_SURVIVAL:
                         debug_send_string("SURVIVAL geselecteerd\r\n");
                         current_screen = PLAYING;
-                        lcd_draw_background();
+                        lcd_draw_background(game.player1_lives, game.player2_lives);
                         game_timer_start();
                         break;
 
@@ -110,5 +110,15 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
         lcd_draw_clock();
         multiplayer_update(&game);
         display_draw_player(&game);
+    }
+
+    // GAMEOVER
+    if (current_screen == GAMEOVER)
+    {
+        if(!loaded_gameover_screen){
+            loaded_gameover_screen = 1;
+
+            display_draw_game_over_screen(&game);
+        }
     }
 }
