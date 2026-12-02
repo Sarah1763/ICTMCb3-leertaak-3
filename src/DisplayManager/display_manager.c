@@ -270,6 +270,25 @@ void display_draw_game_over_screen(const GameState *game)
     player2_direction = PLAYER_LEFT;
 }
 
+GameoverAction display_game_over_handle_touch(uint16_t x, uint16_t y)
+{
+    // Opnieuw spelen
+    if (x >= 45 && x <= 275 &&
+        y >= 120 && y <= 160)
+    {
+        return GAMEOVER_PLAY_AGAIN;
+    }
+
+    // Hoofdmenu
+    if (x >= 45 && x <= 275 &&
+        y >= 180 && y <= 220)
+    {
+        return GAMEOVER_MENU;
+    }
+
+    return GAMEOVER_NONE;
+}
+
 void display_draw_pause_screen(void)
 {
     lcd_fill_screen(BLACK);

@@ -19,7 +19,15 @@ typedef enum
     MENU_VOLUME
 } MenuAction;
 
+typedef enum
+{
+    GAMEOVER_NONE,
+    GAMEOVER_PLAY_AGAIN,
+    GAMEOVER_MENU
+} GameoverAction;
+
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y);
+GameoverAction display_game_over_handle_touch(uint16_t x, uint16_t y);
 
 void display_draw_game_over_screen(const GameState *game);
 void display_draw_pause_screen(void);
