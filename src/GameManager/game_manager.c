@@ -5,7 +5,6 @@
 #include "../MultiplayerManager/multiplayer_manager.h"
 #include "../IRCommunication/ir_communication.h"
 #include "../DisplayManager/display_manager.h"
-#include "../DisplayManager/meteor.h"
 #include "../config.h"
 #include <stdint.h>
 
@@ -71,7 +70,6 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
                         debug_send_string("SURVIVAL geselecteerd\r\n");
                         current_screen = PLAYING;
                         lcd_draw_background();
-                        lcd_draw_meteor_warning(160, 170);
                         game_timer_start();
                         break;
 
