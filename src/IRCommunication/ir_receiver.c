@@ -1,85 +1,22 @@
 #include "ir_receiver.h"
 #include "../config.h"
 #include "../Debug/debug.h"
-
+#include "ir_protocol.h"
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include <stdint.h>
 
-#ifndef F_CPU
-#define F_CPU 16000000UL
-#endif
-
-#define IR_BUFFER_SIZE 100
-
 #define IR_RX_PIN PIND
 #define IR_RX_BIT PD2
 
+enum { WAIT_FOR_START, START_PULSE, START_PAUSE,
+       BIT_PULSE, BIT_PAUSE, STOP_PULSE };
 
-//  Mark = IR-signaal aanwezig de ontvanger maakt de pin dan laag.
-//  Space = geen signaal pin hoog.
+static volatile uint8_t  receiver_state = WAIT_FOR_START;
+static volatile uint16_t last_edge_time = 0;     // Timer1 bij vorige flank
+static volatile uint32_t received_bits = 0;
+static volatile uint8_t  received_bit_count = 0;
 
-#define LEVEL_MARK 0
-#define LEVEL_SPACE 1
-
-
-// Alle tijden in microseconden, omgerekend naar timer1-ticks.
-// Met prescaler 8 is een tick 0,5 µs bij 16 MHz.
-
-#define TIMER1_PRESCALER 8
-#define TIMER1_TICKS_PER_US (F_CPU / TIMER1_PRESCALER / 1000000UL)
-#define US_TO_TICKS(us) ((us) * TIMER1_TICKS_PER_US)
-
-#define IR_FRAME_TIMEOUT US_TO_TICKS(4000)
-#define HEADER_MARK_MIN US_TO_TICKS(2000)
-#define HEADER_MARK_MAX US_TO_TICKS(4500)
-#define HEADER_SPACE_MIN US_TO_TICKS(1000)
-#define HEADER_SPACE_MAX US_TO_TICKS(2500)
-#define BIT_MARK_MIN US_TO_TICKS(300)
-#define BIT_MARK_MAX US_TO_TICKS(800)
-#define ZERO_SPACE_MIN US_TO_TICKS(300)
-#define ONE_SPACE_MIN US_TO_TICKS(1000)
-#define ONE_SPACE_MAX US_TO_TICKS(2200)
-
-/*
- * Opbouw van een frame: header (mark + space), 6 bytes van 8 bits en een
- * afsluitende mark. Elke bit is een mark + space, MSB eerst; een korte
- * space is 0, een lange space is 1.
- * Bytes: ID, X hoog, X laag, Y hoog, Y laag, checksum (XOR van 0 t/m 4).
- */
-#define IR_FRAME_ID 0xA7
-#define IR_FRAME_BYTES 6
-#define BITS_PER_BYTE 8
-#define DURATIONS_PER_BIT 2
-
-#define HEADER_MARK_INDEX 0
-#define HEADER_SPACE_INDEX 1
-#define FIRST_BIT_INDEX 2
-#define STOP_MARK_INDEX \
-    (FIRST_BIT_INDEX + IR_FRAME_BYTES * BITS_PER_BYTE * DURATIONS_PER_BIT)
-#define IR_FRAME_DURATIONS (STOP_MARK_INDEX + 1)
-
-#define ID_BYTE 0
-#define X_HIGH_BYTE 1
-#define X_LOW_BYTE 2
-#define Y_HIGH_BYTE 3
-#define Y_LOW_BYTE 4
-#define CHECKSUM_BYTE 5
-
-static volatile uint16_t ir_durations[IR_BUFFER_SIZE];
-static volatile uint8_t ir_levels[IR_BUFFER_SIZE];
-
-static volatile uint8_t ir_buffer_count = 0;
-static volatile uint8_t ir_collecting = 0;
-static volatile uint8_t ir_frame_ready = 0;
-static volatile uint8_t ir_overflow = 0;
-
-static volatile uint8_t ir_last_level = LEVEL_SPACE;
-
-/*
- * PD2 als ingang zonder pull-up. Timer1 telt vrij met prescaler 8 en
- * meet de tijd tussen flanken; INT0 reageert op elke flank.
- */
 void ir_receiver_init(void)
 {
     DDRD &= ~(1 << IR_RX_BIT);
@@ -98,181 +35,126 @@ void ir_receiver_init(void)
     EIMSK |= (1 << INT0);
 }
 
-/*
- * Een dalende flank (begin van een mark) start een frame. Daarna slaat
- * elke flank de duur en het niveau van het vorige stuk op. De timer wordt
- * bij elke flank herstart; blijft het IR_FRAME_TIMEOUT stil, dan vuurt
- * TIMER1_COMPA en is het frame klaar.
- */
-ISR(INT0_vect)
+static uint8_t is_in_range(uint16_t duration, uint16_t expected_us)
 {
-    uint8_t level = (IR_RX_PIN & (1 << IR_RX_BIT)) ? LEVEL_SPACE
-                                                   : LEVEL_MARK;
-
-    if (!ir_collecting)
+    if (IR_US_TO_TICKS(expected_us - IR_MARGIN_US) <= duration
+        && duration <= IR_US_TO_TICKS(expected_us + IR_MARGIN_US))
     {
-        if (level == LEVEL_MARK)
-        {
-            ir_collecting = 1;
-            ir_buffer_count = 0;
-            ir_overflow = 0;
-            ir_last_level = LEVEL_MARK;
-        }
+        return 1;
     }
     else
     {
-        uint16_t duration = TCNT1;
-
-        if (ir_buffer_count < IR_BUFFER_SIZE)
-        {
-            ir_durations[ir_buffer_count] = duration;
-            ir_levels[ir_buffer_count] = ir_last_level;
-            ir_buffer_count++;
-        }
-        else
-        {
-            ir_overflow = 1;
-        }
-
-        ir_last_level = level;
-    }
-
-    if (ir_collecting)
-    {
-        TCNT1 = 0;
-        TIFR1 = (1 << OCF1A);
-        OCR1A = IR_FRAME_TIMEOUT;
-        TIMSK1 |= (1 << OCIE1A);
-    }
-}
-
-/*
- * Stilte na het laatste signaal: het frame is compleet. INT0 blijft uit
- * tot het frame is uitgelezen, zodat de buffer niet wordt overschreven.
- */
-ISR(TIMER1_COMPA_vect)
-{
-    TIMSK1 &= ~(1 << OCIE1A);
-    EIMSK &= ~(1 << INT0);
-
-    ir_collecting = 0;
-    ir_frame_ready = 1;
-}
-
-static uint8_t is_pulse_valid(uint8_t index, uint8_t level,
-                              uint16_t min_ticks, uint16_t max_ticks)
-{
-    uint16_t duration = ir_durations[index];
-
-    return ir_levels[index] == level
-           && duration >= min_ticks
-           && duration <= max_ticks;
-}
-
-// Controleert alle tijden en zet de bits om naar bytes in data.
-static uint8_t decode_frame(uint8_t *data)
-{
-    if (!is_pulse_valid(HEADER_MARK_INDEX, LEVEL_MARK,
-                        HEADER_MARK_MIN, HEADER_MARK_MAX)
-        || !is_pulse_valid(HEADER_SPACE_INDEX, LEVEL_SPACE,
-                           HEADER_SPACE_MIN, HEADER_SPACE_MAX))
-    {
         return 0;
     }
+}
 
-    for (uint8_t byte_index = 0; byte_index < IR_FRAME_BYTES; byte_index++)
-    {
-        for (uint8_t bit_index = 0; bit_index < BITS_PER_BYTE; bit_index++)
-        {
-            uint8_t index = FIRST_BIT_INDEX
-                            + (byte_index * BITS_PER_BYTE + bit_index)
-                            * DURATIONS_PER_BIT;
-            uint16_t space = ir_durations[index + 1];
-            uint8_t bit;
+static void start_over(uint8_t pin_high) {
+    switch (pin_high) {
+        case 1:
+            receiver_state = WAIT_FOR_START;
+            break;
+        case 0:
+            receiver_state = START_PULSE;
+            break;
+        default:
+            break;
+    }
+}
 
-            if (!is_pulse_valid(index, LEVEL_MARK,
-                                BIT_MARK_MIN, BIT_MARK_MAX)
-                || ir_levels[index + 1] != LEVEL_SPACE)
-            {
-                return 0;
+ISR(INT0_vect) {
+    uint16_t now = TCNT1;
+    uint16_t duration = now - last_edge_time;
+    last_edge_time = now;
+
+    uint8_t pin_high = (IR_RX_PIN & (1 << IR_RX_BIT)) !=0;
+    uint8_t bit = 0;
+
+    switch (receiver_state) {
+        case WAIT_FOR_START:
+            if (pin_high) {
+                start_over(pin_high);
+            }else if (!pin_high) {
+                receiver_state = START_PULSE;
+            }else {
+                start_over(pin_high);
             }
+            break;
+        case START_PULSE:
+            if (pin_high & is_in_range(duration, IR_START_PULSE_US)) {
+                receiver_state = START_PAUSE;
+            }else {
+                start_over(pin_high);
+            }
+            break;
+        case START_PAUSE:
+            if (!pin_high & is_in_range(duration, IR_START_PAUSE_US)) {
+                received_bit_count = 0;
+                received_bits = 0;
+                receiver_state = BIT_PULSE;
+            }else {
+                start_over(pin_high);
+            }
+            break;
+        case BIT_PULSE:
+            if (pin_high & is_in_range(duration, IR_BIT_PULSE_US)) {
+                receiver_state = BIT_PAUSE;
+            }else {
+                start_over(pin_high);
+            }
+            break;
+        case BIT_PAUSE:
 
-            if (space >= ZERO_SPACE_MIN && space < ONE_SPACE_MIN)
+            if (!pin_high && is_in_range(duration, IR_ZERO_PAUSE_US))
             {
                 bit = 0;
             }
-            else if (space >= ONE_SPACE_MIN && space < ONE_SPACE_MAX)
+            else if (!pin_high && is_in_range(duration, IR_ONE_PAUSE_US))
             {
                 bit = 1;
             }
             else
             {
-                return 0;
+                start_over(pin_high);
+                break;                 // stop hier: geen geldige bit
             }
 
-            data[byte_index] = (data[byte_index] << 1) | bit;
-        }
+            received_bits = (received_bits << 1) | bit;
+            received_bit_count++;
+
+            if (received_bit_count >= IR_FRAME_BITS)
+            {
+                receiver_state = STOP_PULSE;
+            }
+            else
+            {
+                receiver_state = BIT_PULSE;
+            }
+            break;
+        case STOP_PULSE:
+            if (pin_high & is_in_range(duration, IR_STOP_PULSE_US)) {
+                ir_frame_received(received_bits);
+                receiver_state = WAIT_FOR_START;
+            }else {
+                start_over(pin_high);
+            }
+            break;
+        default:
+            break;
     }
 
-    if (!is_pulse_valid(STOP_MARK_INDEX, LEVEL_MARK,
-                        BIT_MARK_MIN, BIT_MARK_MAX))
+    if (receiver_state != WAIT_FOR_START)
     {
-        return 0;
+        OCR1A = now + IR_US_TO_TICKS(IR_ERROR_TIMEOUT_US); // wanneer het vangnet afgaat
+        TIFR1 = (1 << OCF1A);                             // oude melding wissen
+        TIMSK1 |= (1 << OCIE1A);                          // vangnet aan
     }
-
-    if (data[ID_BYTE] != IR_FRAME_ID)
+    else
     {
-        return 0;
+        TIMSK1 &= ~(1 << OCIE1A);                         // vangnet uit
     }
-
-    uint8_t checksum = 0;
-
-    for (uint8_t i = ID_BYTE; i < CHECKSUM_BYTE; i++)
-    {
-        checksum ^= data[i];
-    }
-
-    return checksum == data[CHECKSUM_BYTE];
 }
 
-/*
- * Geeft 1 en de ontvangen positie als er een geldig frame klaarstaat.
- * Interrupts staan tijdens het uitlezen uit, zodat de ISR de buffer niet
- * tegelijk aanpast. Daarna wordt INT0 vrijgegeven voor het volgende
- * frame, ook als dit frame ongeldig was.
- */
-uint8_t ir_receiver_receive_position(uint16_t *x, uint16_t *y)
-{
-    uint8_t data[IR_FRAME_BYTES] = {0};
-    uint8_t valid = 0;
-    uint8_t old_sreg = SREG;
-
-    cli();
-
-    if (!ir_frame_ready)
-    {
-        SREG = old_sreg;
-        return 0;
-    }
-
-    if (!ir_overflow
-        && ir_buffer_count == IR_FRAME_DURATIONS
-        && decode_frame(data))
-    {
-        valid = 1;
-        *x = ((uint16_t)data[X_HIGH_BYTE] << 8) | data[X_LOW_BYTE];
-        *y = ((uint16_t)data[Y_HIGH_BYTE] << 8) | data[Y_LOW_BYTE];
-    }
-
-    ir_frame_ready = 0;
-    ir_buffer_count = 0;
-    ir_overflow = 0;
-    ir_collecting = 0;
-
-    EIFR = (1 << INTF0);
-    EIMSK |= (1 << INT0);
-
-    SREG = old_sreg;
-
-    return valid;
+ISR(TIMER1_COMPA_vect) {
+    receiver_state = WAIT_FOR_START;
+    TIMSK1 &= ~(1 << OCIE1A);
 }

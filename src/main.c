@@ -25,7 +25,9 @@ int main(void)
 
     while (1)
     {
-        // hier komt per stap de testcode
+        if(IS_CONSOLE_A) {
+            ir_transmitter_send_frame(0xA5C3F0);
+        }
     }
 }
 
