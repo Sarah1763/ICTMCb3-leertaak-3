@@ -46,6 +46,9 @@
 
 #define BALL_RADIUS 6
 #define BALL_STEP 2
+
+#define METEOR_RADIUS 15
+
 #define JOY_CENTER_X 128
 #define JOY_CENTER_Y 139
 #define DEAD_ZONE 15
