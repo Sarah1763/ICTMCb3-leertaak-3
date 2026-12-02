@@ -80,9 +80,14 @@ ISR(INT0_vect) {
             }
             break;
         case START_PULSE:
-            if (pin_high & is_in_range(duration, IR_START_PULSE_US)) {
+            if (pin_high
+                && duration >= IR_US_TO_TICKS(IR_START_PULSE_MIN_US)
+                && duration <= IR_US_TO_TICKS(IR_START_PULSE_MAX_US))
+            {
                 receiver_state = START_PAUSE;
-            }else {
+            }
+            else
+            {
                 start_over(pin_high);
             }
             break;

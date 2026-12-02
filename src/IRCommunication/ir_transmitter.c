@@ -61,7 +61,7 @@ static void ir_space(uint16_t us)
 static void send_bit(uint8_t bit)
 {
     ir_mark(IR_BIT_PULSE_US);
-    ir_space(bit ? IR_ZERO_PAUSE_US : IR_ONE_PAUSE_US);
+    ir_space(bit ? IR_ONE_PAUSE_US : IR_ZERO_PAUSE_US);
 }
 
 void ir_transmitter_send_frame(uint32_t frame) {

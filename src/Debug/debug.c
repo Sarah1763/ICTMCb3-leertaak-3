@@ -74,7 +74,7 @@ void debug_send_number16(uint16_t v)
 void debug_send_number32(uint32_t v)
 {
     char b[11];
-    utoa(v, b, 10);
+    ultoa(v, b, 10);
     debug_send_string(b);
 }
 
