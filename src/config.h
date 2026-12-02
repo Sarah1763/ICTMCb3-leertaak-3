@@ -51,14 +51,17 @@
 #define DEAD_ZONE 15
 #define TWI_TIMEOUT 60000UL
 
+#define PLAYER_SELF 0
+#define PLAYER_OPPONENT 1
+
 extern uint16_t opponent_x;
 extern uint16_t opponent_y;
 extern uint8_t opponent_received;
-extern uint8_t player_lives;
 
 typedef enum
 {
     MENU,
-    PLAYING
+    PLAYING,
+    GAMEOVER
 } GameScreen;
 #endif

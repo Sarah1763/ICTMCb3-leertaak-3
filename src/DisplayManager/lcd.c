@@ -595,10 +595,8 @@ void draw_speaker(int x, int y, uint16_t color)
     draw_horizontal_line(x + 20, x + 21, y + 21, color);
 }
 
-void draw_heart(int x, int y)
+void draw_heart(int x, int y, uint16_t color)
 {
-    uint16_t color = RED;
-
     draw_horizontal_line(x + 2,  x + 5,  y,      color);
     draw_horizontal_line(x + 9, x + 12, y,      color);
 
@@ -617,23 +615,30 @@ void draw_heart(int x, int y)
 }
 
 // Het aantal resterende levens van de speler in de HUD tekenen
-void lcd_draw_lives(void)
+void lcd_draw_lives(int8_t player1_lives, int8_t player2_lives)
 {
-    int start_x = 10;
+    int start_x_p1 = 10;
+    int start_x_p2 = 255;
     int start_y = 7;
     int spacing = 22;
 
     // Oude levens wissen
-    lcd_fill_rect(0, 0, 80, HUD_HEIGHT, BLACK);
+    lcd_fill_rect(0, 0, LCD_WIDTH, HUD_HEIGHT, BLACK);
 
-    // Nieuwe levens tekenen
-    for (int i = 0; i < player_lives; i++)
+    // Levens tekenen speler 1
+    for (int i = 0; i < player1_lives; i++)
     {
-        draw_heart(start_x + i * spacing, start_y);
+        draw_heart(start_x_p1 + i * spacing, start_y, RED);
+    }
+
+    // Levens tekenen speler 2 
+    for (int i = 0; i < player2_lives; i++)
+    {
+        draw_heart(start_x_p2 + i * spacing, start_y, BLUE);
     }
 }
 
-void lcd_draw_hud(void)
+void lcd_draw_hud(int8_t player1_lives, int8_t player2_lives)
 {
     // Achtergrondkleur van de HUD
     window_begin(0, 0, LCD_WIDTH - 1, HUD_HEIGHT - 1);
@@ -649,9 +654,10 @@ void lcd_draw_hud(void)
     end_write();
 
     // Levens tekenen
-    lcd_draw_lives();
+    lcd_draw_lives(player1_lives, player2_lives);
 }
 
+// Tekent klok tijdens het spel
 void lcd_draw_clock(void)
 {
     uint32_t seconds;
@@ -677,14 +683,41 @@ void lcd_draw_clock(void)
     lcd_draw_string(148, 10, buffer, WHITE, BLACK, 1);
 }
 
-void lcd_draw_background(void)
+// Tekent klok op gameover scherm met de gespeelde tijd
+void lcd_draw_clock_game_over(void)
+{
+    uint32_t seconds;
+
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        seconds = game_seconds;
+    }
+
+    uint8_t minutes = (seconds / 60) % 100;
+    uint8_t secs = seconds % 60;
+
+    char buffer[6];
+
+    buffer[0] = '0' + minutes / 10;
+    buffer[1] = '0' + minutes % 10;
+    buffer[2] = ':';
+    buffer[3] = '0' + secs / 10;
+    buffer[4] = '0' + secs % 10;
+    buffer[5] = '\0';
+
+    char display_buffer[12];
+    sprintf(display_buffer, "TIJD: %s", buffer);
+    lcd_draw_string(90, 90, display_buffer, WHITE, BLACK, 2);
+}
+
+void lcd_draw_background(int8_t player1_lives, int8_t player2_lives)
 {
     // Scherm tijdelijk uitschakelen
     send_command(0x28);
 
     // Volledige achtergrond inclusief details tekenen
     lcd_draw_background_region(0, HUD_HEIGHT, LCD_WIDTH, LCD_HEIGHT - HUD_HEIGHT);
-    lcd_draw_hud();
+    lcd_draw_hud(player1_lives, player2_lives);
 
     // Scherm weer inschakelen
     send_command(0x29);
