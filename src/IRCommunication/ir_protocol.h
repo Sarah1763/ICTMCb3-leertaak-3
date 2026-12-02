@@ -6,8 +6,10 @@
 // Basistijd / tick  moet later korter maar dit is beter voor nu
 #define IR_BASE_TIME_US        500
 
-#define IR_START_PULSE_US      (3 * IR_BASE_TIME_US)  // startpuls
-#define IR_START_PAUSE_US      (5 * IR_BASE_TIME_US)  // pauze na de startpuls
+#define IR_START_PULSE_US      (4 * IR_BASE_TIME_US)  // startpuls (terug naar 4)
+#define IR_START_PULSE_MIN_US  (3 * IR_BASE_TIME_US)  // NIEUW: ondergrens startpuls
+#define IR_START_PULSE_MAX_US  (5 * IR_BASE_TIME_US)  // NIEUW: bovengrens startpuls
+#define IR_START_PAUSE_US      (1 * IR_BASE_TIME_US)  // pauze na startpuls (terug naar 1)
 #define IR_BIT_PULSE_US        (1 * IR_BASE_TIME_US)  // puls aan begin van elke bit
 #define IR_ZERO_PAUSE_US       (1 * IR_BASE_TIME_US)  // korte pauze = bit 0
 #define IR_ONE_PAUSE_US        (2 * IR_BASE_TIME_US)  // lange pauze = bit 1
@@ -17,7 +19,7 @@
 #define IR_MARGIN_US           (IR_BASE_TIME_US / 2)
 
 // Zo lang stil midden in een bericht dan is het mislukt
-#define IR_ERROR_TIMEOUT_US    (6 * IR_BASE_TIME_US)
+#define IR_ERROR_TIMEOUT_US    (5 * IR_BASE_TIME_US)
 
 // Om de beurt zenden
 #define IR_REPLY_DELAY_US      2000  // wachten voordat je antwoordt

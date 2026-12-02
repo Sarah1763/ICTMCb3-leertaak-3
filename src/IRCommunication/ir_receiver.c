@@ -92,7 +92,7 @@ ISR(INT0_vect) {
             }
             break;
         case START_PAUSE:
-            if (!pin_high & is_in_range(duration, IR_START_PAUSE_US)) {
+            if (!pin_high && is_in_range(duration, IR_START_PAUSE_US)) {
                 received_bit_count = 0;
                 received_bits = 0;
                 receiver_state = BIT_PULSE;
@@ -101,7 +101,7 @@ ISR(INT0_vect) {
             }
             break;
         case BIT_PULSE:
-            if (pin_high & is_in_range(duration, IR_BIT_PULSE_US)) {
+            if (pin_high && is_in_range(duration, IR_BIT_PULSE_US)) {
                 receiver_state = BIT_PAUSE;
             }else {
                 start_over(pin_high);
@@ -136,7 +136,7 @@ ISR(INT0_vect) {
             }
             break;
         case STOP_PULSE:
-            if (pin_high & is_in_range(duration, IR_STOP_PULSE_US)) {
+            if (pin_high && is_in_range(duration, IR_STOP_PULSE_US)) {
                 ir_frame_received(received_bits);
                 receiver_state = WAIT_FOR_START;
             }else {
