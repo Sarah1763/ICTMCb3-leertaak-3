@@ -22,6 +22,8 @@ static uint16_t meteor_seed = 0;
 
 // Index van de eerstvolgende onverwerkte meteoriet
 static uint16_t current_meteor_index = 0;
+// Index van de eerstvolgende nog niet getekende waarschuwing
+static uint16_t next_warning_index = 0;
 
 void game_manager_init(void)
 {
@@ -49,7 +51,7 @@ static void update_meteor(void)
     uint32_t elapsed_seconds = game_timer_get_seconds();
     uint16_t meteor_count = meteor_get_count();
 
-    // Verwerk alle meteorieten waarvan de inslagtijd is bereikt
+    // Verwerk alle bereikte inslagmomenten
     while (current_meteor_index < meteor_count)
     {
         const MeteorEvent *meteor =
@@ -61,7 +63,7 @@ static void update_meteor(void)
             break;
         }
 
-        // Herstel de achtergrond op de inslaglocatie
+        // Herstel de achtergrond
         lcd_draw_background_region(
             meteor->x - METEOR_RADIUS,
             meteor->y - METEOR_RADIUS,
@@ -69,31 +71,30 @@ static void update_meteor(void)
             METEOR_RADIUS * 2 + 1
         );
 
-        // Markeer de meteoriet als verwerkt
         current_meteor_index++;
     }
 
-    // Teken alle actieve meteorietwaarschuwingen
-    for (uint16_t i = current_meteor_index;
-         i < meteor_count;
-         i++)
+    // Sla reeds verwerkte meteorieten over
+    if (next_warning_index < current_meteor_index)
     {
-        const MeteorEvent *meteor = meteor_get_event(i);
+        next_warning_index = current_meteor_index;
+    }
 
-        MeteorState state =
-            meteor_get_state(meteor, elapsed_seconds);
+    // Teken alleen nieuwe waarschuwingen
+    while (next_warning_index < meteor_count)
+    {
+        const MeteorEvent *meteor =
+            meteor_get_event(next_warning_index);
 
-        // De volgende meteorieten zijn nog niet actief
-        if (state == METEOR_WAITING)
+        if (meteor_get_state(meteor, elapsed_seconds)
+            != METEOR_WARNING)
         {
             break;
         }
 
-        // Teken de waarschuwing
-        if (state == METEOR_WARNING)
-        {
-            lcd_draw_meteor_warning(meteor->x, meteor->y);
-        }
+        lcd_draw_meteor_warning(meteor->x, meteor->y);
+
+        next_warning_index++;
     }
 }
 /*
@@ -141,6 +142,7 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
 
                         // Reset de meteorietstatus voor een nieuw potje
                         current_meteor_index = 0;
+                        next_warning_index = 0;
 
                         current_screen = PLAYING;
                         lcd_draw_background();
