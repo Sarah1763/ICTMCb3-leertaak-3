@@ -3,15 +3,15 @@
 
 #include <stdint.h>
 
-typedef struct
+typedef struct __attribute__((packed))
 {
-    uint32_t x : 9;
-    uint32_t y : 8;
-    uint32_t impact_time : 10;
+    uint16_t x;
+    uint8_t y;
+    uint32_t impact_time;
 } MeteorEvent;
 
-_Static_assert(sizeof(MeteorEvent) == 4,
-               "MeteorEvent moet 4 bytes groot zijn");
+_Static_assert(sizeof(MeteorEvent) == 7,
+               "MeteorEvent moet 7 bytes groot zijn");
 
 typedef enum
 {
@@ -24,8 +24,7 @@ void meteor_init_rng(uint16_t seed);
 
 void meteor_generate_position(MeteorEvent *meteor);
 
-void meteor_generate_planning(uint16_t seed,
-                              uint16_t duration);
+void meteor_generate_planning(uint16_t seed);
 
 void meteor_generate_next_group(void);
 

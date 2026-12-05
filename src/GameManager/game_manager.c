@@ -145,8 +145,7 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
                         debug_send_string("SURVIVAL geselecteerd\r\n");
 
                         // Genereer de meteorietplanning
-                        meteor_generate_planning(meteor_seed,
-                                                 SURVIVAL_DURATION_SECONDS);
+                        meteor_generate_planning(meteor_seed);
 
                         // Reset de meteorietstatus voor een nieuw potje
                         current_meteor_index = 0;

@@ -16,8 +16,7 @@ static uint32_t meteor_rng_state = METEOR_RNG_DEFAULT_SEED;
 static MeteorEvent meteor_planning[METEOR_MAX_COUNT];
 
 static uint16_t meteor_count = 0;
-static uint16_t meteor_duration = 0;
-static uint16_t last_impact_time = 0;
+static uint32_t last_impact_time = 0;
 
 typedef struct
 {
@@ -83,10 +82,34 @@ void meteor_generate_position(MeteorEvent *meteor)
                 meteor_random() % (max_y - min_y + 1);
 }
 
-// Bepaal het moeilijkheidsniveau op basis van de geplande tijd
+// Controleer of een meteoriet voldoende afstand heeft
+static uint8_t meteor_position_is_valid(
+    const MeteorEvent *meteor)
+{
+    for (uint16_t i = 0; i < meteor_count; i++)
+    {
+        int32_t dx = (int32_t)meteor->x -
+                     meteor_planning[i].x;
+
+        int32_t dy = (int32_t)meteor->y -
+                     meteor_planning[i].y;
+
+        int32_t distance_squared = dx * dx + dy * dy;
+
+        if (distance_squared <
+            METEOR_MIN_DISTANCE * METEOR_MIN_DISTANCE)
+        {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+// Bepaal het moeilijkheidsniveau
 static uint8_t meteor_get_difficulty_level(void)
 {
-    uint16_t level =
+    uint32_t level =
         last_impact_time / METEOR_DIFFICULTY_INTERVAL;
 
     if (level >= METEOR_DIFFICULTY_LEVELS)
@@ -129,27 +152,44 @@ static uint8_t meteor_generate_group_size(void)
            (max_group_size - min_group_size + 1);
 }
 
+
 // Genereer de eerstvolgende groep meteorieten
 void meteor_generate_next_group(void)
 {
     meteor_count = 0;
 
-    uint16_t impact_time =
+    uint32_t impact_time =
         last_impact_time + meteor_generate_interval();
-
-    // Stop wanneer de speelduur is bereikt
-    if (impact_time >= meteor_duration)
-    {
-        return;
-    }
 
     uint8_t group_size = meteor_generate_group_size();
 
     for (uint8_t i = 0; i < group_size; i++)
     {
-        meteor_planning[i].impact_time = impact_time;
+        MeteorEvent *meteor =
+            &meteor_planning[meteor_count];
 
-        meteor_generate_position(&meteor_planning[i]);
+        uint8_t position_found = 0;
+
+        for (uint16_t attempt = 0;
+             attempt < METEOR_POSITION_ATTEMPTS;
+             attempt++)
+        {
+            meteor_generate_position(meteor);
+
+            if (meteor_position_is_valid(meteor))
+            {
+                position_found = 1;
+                break;
+            }
+        }
+
+        // Sla de meteoriet over als er geen vrije plek is
+        if (!position_found)
+        {
+            continue;
+        }
+
+        meteor->impact_time = impact_time;
 
         meteor_count++;
     }
@@ -158,12 +198,10 @@ void meteor_generate_next_group(void)
 }
 
 // Initialiseer de meteorietplanning voor een nieuw potje
-void meteor_generate_planning(uint16_t seed,
-                              uint16_t duration)
+void meteor_generate_planning(uint16_t seed)
 {
     meteor_init_rng(seed);
 
-    meteor_duration = duration;
     meteor_count = 0;
     last_impact_time = 0;
 
