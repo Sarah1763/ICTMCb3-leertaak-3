@@ -45,6 +45,7 @@ void game_manager_init(void)
     display_draw_menu();
 }
 
+
 // Verwerk alle actieve meteorieten
 static void update_meteor(void)
 {
@@ -74,10 +75,16 @@ static void update_meteor(void)
         current_meteor_index++;
     }
 
-    // Sla reeds verwerkte meteorieten over
-    if (next_warning_index < current_meteor_index)
+    // Genereer een nieuwe groep wanneer de vorige klaar is
+    if (meteor_count > 0 &&
+        current_meteor_index >= meteor_count)
     {
-        next_warning_index = current_meteor_index;
+        meteor_generate_next_group();
+
+        current_meteor_index = 0;
+        next_warning_index = 0;
+
+        return;
     }
 
     // Teken alleen nieuwe waarschuwingen
@@ -97,6 +104,7 @@ static void update_meteor(void)
         next_warning_index++;
     }
 }
+
 /*
  * Verwerkt één frame: invoer lezen, posities bijwerken, wisselen van
  * speler, multiplayergegevens uitwisselen en het scherm tekenen.
@@ -165,12 +173,6 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
         else
         {
             touch_was_pressed = 0;
-            static uint16_t meteor_seed = 0;
-            // Houd bij welke meteoriet aan de beurt is
-            static uint16_t current_meteor_index = 0;
-
-            // Houd bij of de waarschuwing zichtbaar is
-            static uint8_t meteor_warning_visible = 0;
         }
 
         return;
