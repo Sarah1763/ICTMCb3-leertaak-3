@@ -1,6 +1,7 @@
 #include "ir_receiver.h"
 #include "../config.h"
 #include "../Debug/debug.h"
+#include "ir_protocol.h"
 
 #include <avr/io.h>
 #include <avr/interrupt.h>
@@ -47,7 +48,7 @@
  * space is 0, een lange space is 1.
  * Bytes: ID, X hoog, X laag, Y hoog, Y laag, checksum (XOR van 0 t/m 4).
  */
-#define IR_FRAME_ID 0xA7
+// #define IR_FRAME_ID 0xA7
 #define IR_FRAME_BYTES 6
 #define BITS_PER_BYTE 8
 #define DURATIONS_PER_BIT 2
@@ -220,7 +221,11 @@ static uint8_t decode_frame(uint8_t *data)
         return 0;
     }
 
-    if (data[ID_BYTE] != IR_FRAME_ID)
+    // Controleer of het berichttype wordt ondersteund
+    if (data[ID_BYTE] != IR_FRAME_POSITION &&
+        data[ID_BYTE] != IR_FRAME_SEED &&
+        data[ID_BYTE] != IR_FRAME_SEED_ACK &&
+        data[ID_BYTE] != IR_FRAME_START)
     {
         return 0;
     }
@@ -241,7 +246,11 @@ static uint8_t decode_frame(uint8_t *data)
  * tegelijk aanpast. Daarna wordt INT0 vrijgegeven voor het volgende
  * frame, ook als dit frame ongeldig was.
  */
-uint8_t ir_receiver_receive_position(uint16_t *x, uint16_t *y)
+
+// Ontvang een geldig IR-frame
+uint8_t ir_receiver_receive_frame(uint8_t *frame_id,
+                                 uint16_t *value1,
+                                 uint16_t *value2)
 {
     uint8_t data[IR_FRAME_BYTES] = {0};
     uint8_t valid = 0;
@@ -260,8 +269,14 @@ uint8_t ir_receiver_receive_position(uint16_t *x, uint16_t *y)
         && decode_frame(data))
     {
         valid = 1;
-        *x = ((uint16_t)data[X_HIGH_BYTE] << 8) | data[X_LOW_BYTE];
-        *y = ((uint16_t)data[Y_HIGH_BYTE] << 8) | data[Y_LOW_BYTE];
+
+        *frame_id = data[ID_BYTE];
+
+        *value1 = ((uint16_t)data[X_HIGH_BYTE] << 8)
+                  | data[X_LOW_BYTE];
+
+        *value2 = ((uint16_t)data[Y_HIGH_BYTE] << 8)
+                  | data[Y_LOW_BYTE];
     }
 
     ir_frame_ready = 0;
@@ -275,4 +290,30 @@ uint8_t ir_receiver_receive_position(uint16_t *x, uint16_t *y)
     SREG = old_sreg;
 
     return valid;
+}
+
+// Behoud de bestaande positieontvangst
+uint8_t ir_receiver_receive_position(uint16_t *x,
+                                    uint16_t *y)
+{
+    uint8_t frame_id;
+    uint16_t value1;
+    uint16_t value2;
+
+    if (!ir_receiver_receive_frame(&frame_id,
+                                   &value1,
+                                   &value2))
+    {
+        return 0;
+    }
+
+    if (frame_id != IR_FRAME_POSITION)
+    {
+        return 0;
+    }
+
+    *x = value1;
+    *y = value2;
+
+    return 1;
 }

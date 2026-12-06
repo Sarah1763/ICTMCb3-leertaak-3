@@ -56,3 +56,16 @@ void game_timer_stop(void)
         game_timer_running = 0;
     }
 }
+
+// Lees de verstreken speeltijd veilig uit
+uint32_t game_timer_get_seconds(void)
+{
+    uint32_t seconds;
+
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        seconds = game_seconds;
+    }
+
+    return seconds;
+}
