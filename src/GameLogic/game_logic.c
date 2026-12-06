@@ -1,13 +1,10 @@
 #include "game_logic.h"
+#include "../GameManager/game_manager.h"
 #include "../config.h"
 #include <stdint.h>
 
 // Afstand van het schermmidden tot de startpositie van elke bal.
 #define START_OFFSET_X 50
-
-// Waarden voor de parameter player van game_update_player().
-#define PLAYER_SELF 0
-#define PLAYER_OPPONENT 1
 
 // Waarden voor active_player
 #define ACTIVE_PLAYER_ONE 1
@@ -25,13 +22,16 @@
 #define BALL_MIN_Y BALL_RADIUS + HUD_HEIGHT
 #define BALL_MAX_Y (LCD_HEIGHT - BALL_RADIUS - 1)
 
+#define START_LIVES 3
+
 void game_init(GameState *game)
 {
     game->player_x = LCD_WIDTH / 2 - START_OFFSET_X;
     game->player_y = LCD_HEIGHT / 2;
     game->player2_x = LCD_WIDTH / 2 + START_OFFSET_X;
     game->player2_y = LCD_HEIGHT / 2;
-    game->active_player = ACTIVE_PLAYER_TWO;
+    game->player1_lives = START_LIVES;
+    game->player2_lives = START_LIVES;
 }
 
 // update de positie van een bal als het speler 1 is wordt de joystick data gebruikt om positie te berekenen.
@@ -100,5 +100,38 @@ void game_update_player(GameState *game, const ControllerInput *input,
     if (*y > BALL_MAX_Y)
     {
         *y = BALL_MAX_Y;
+    }
+
+    if(switch_pressed()){
+        game_live_down(game, PLAYER_OPPONENT);
+    }
+}
+
+void game_live_down(GameState *game, int8_t player){
+
+    // Als speler 0 geraakt is, leven down in GameState en dit tekenen in het scherm
+    if(player == PLAYER_SELF){
+        if(game->player1_lives > 1){
+            game->player1_lives--;
+            lcd_draw_lives(game->player1_lives, game->player2_lives);
+        }
+        // Als speler geen levens meer heeft, timer stoppen, winnaar bepalen en gameover scherm tonen
+        else {
+            game_timer_stop();
+            game->winner = PLAYER_OPPONENT;
+            current_screen = GAMEOVER;
+        }
+    }
+    // Zelfde principe als hierboven maar dan voor de andere speler
+    else {
+        if(game->player2_lives > 1){
+            game->player2_lives--;
+            lcd_draw_lives(game->player1_lives, game->player2_lives);
+        }
+        else {
+            game_timer_stop();
+            game->winner = PLAYER_SELF;
+            current_screen = GAMEOVER;
+        }
     }
 }
