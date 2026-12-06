@@ -26,8 +26,16 @@ typedef enum
     GAMEOVER_MENU
 } GameoverAction;
 
+typedef enum
+{
+    PAUSE_NONE,
+    PAUSE_RESUME,
+    PAUSE_MENU
+} PauseAction;
+
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y);
 GameoverAction display_game_over_handle_touch(uint16_t x, uint16_t y);
+PauseAction display_pause_handle_touch(uint16_t x, uint16_t y);
 
 void display_draw_game_over_screen(const GameState *game);
 void display_draw_pause_screen(void);

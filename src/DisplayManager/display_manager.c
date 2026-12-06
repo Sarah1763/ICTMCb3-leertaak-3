@@ -304,3 +304,25 @@ void display_draw_pause_screen(void)
     lcd_draw_rect(45, 145, 230, 40, WHITE);
     lcd_draw_string(106, 158, "HOOFDMENU", WHITE, BLACK, 2);
 }
+
+/**
+ * @brief Bepaalt welke knop op het pauzescherm is aangeraakt.
+ */
+PauseAction display_pause_handle_touch(uint16_t x, uint16_t y)
+{
+    // Hervatten
+    if (x >= 45U && x <= 275U &&
+        y >= 85U && y <= 125U)
+    {
+        return PAUSE_RESUME;
+    }
+
+    // Hoofdmenu
+    if (x >= 45U && x <= 275U &&
+        y >= 145U && y <= 185U)
+    {
+        return PAUSE_MENU;
+    }
+
+    return PAUSE_NONE;
+}
