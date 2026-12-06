@@ -572,6 +572,20 @@ void game_manager_update(uint32_t opponent_x,
                         game_init(&game);
                         game_timer_init();
 
+                        // Genereer een nieuwe seed
+                        meteor_seed++;
+
+                        if (meteor_seed == 0)
+                        {
+                            meteor_seed = 1;
+                        }
+
+                        // Genereer een nieuwe meteorietplanning
+                        meteor_generate_planning(meteor_seed);
+
+                        // Reset alle meteorietstatussen
+                        reset_meteor_status();
+
                         lcd_draw_background(
                             game.player1_lives,
                             game.player2_lives
