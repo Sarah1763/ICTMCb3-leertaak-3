@@ -43,5 +43,10 @@ void meteor_get_falling_position(
     uint16_t elapsed_milliseconds,
     int *x,
     int *y);
-    
+
+uint8_t meteor_hits_player(
+    const MeteorEvent *meteor,
+    int player_x,
+    int player_y);
+
 #endif

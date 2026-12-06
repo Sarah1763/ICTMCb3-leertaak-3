@@ -83,6 +83,33 @@ static void reset_meteor_status(void)
     last_explosion_frame = EXPLOSION_NO_FRAME;
 }
 
+// Controleer welke spelers geraakt worden door een meteoriet
+static void handle_meteor_collision(const MeteorEvent *meteor)
+{
+    // Controleer speler 1
+    if (meteor_hits_player(
+            meteor,
+            game.player_x,
+            game.player_y))
+    {
+        game_live_down(&game, PLAYER_SELF);
+    }
+
+    // Stop wanneer het spel afgelopen is
+    if (current_screen != PLAYING)
+    {
+        return;
+    }
+
+    // Controleer speler 2
+    if (meteor_hits_player(
+            meteor,
+            game.player2_x,
+            game.player2_y))
+    {
+        game_live_down(&game, PLAYER_OPPONENT);
+    }
+}
 
 // Verwerk alle actieve meteorieten
 static void update_meteor(void)
@@ -247,7 +274,20 @@ static void update_meteor(void)
                 }
             }
 
-            // Hier komt straks de botsingsdetectie
+            // Controleer botsingen bij de inslag
+            for (uint16_t i = 0; i < meteor_count; i++)
+            {
+                const MeteorEvent *meteor =
+                    meteor_get_event(i);
+
+                handle_meteor_collision(meteor);
+
+                // Stop met schade verwerken bij Game Over
+                if (current_screen != PLAYING)
+                {
+                    return;
+                }
+            }
 
             next_impact_index = meteor_count;
             last_meteor_frame = METEOR_NO_FRAME;
@@ -492,7 +532,10 @@ void game_manager_update(uint32_t opponent_x,
 
         update_meteor();
 
-        display_draw_player(&game);
+        if (current_screen == PLAYING)
+        {
+            display_draw_player(&game);
+        }
     }
 
     // GAMEOVER

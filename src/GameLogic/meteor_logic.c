@@ -303,3 +303,26 @@ void meteor_get_falling_position(
          ((int32_t)(meteor->y - start_y) * flight_time)
          / METEOR_FALLING_TIME_MS;
 }
+
+// Controleer of een speler geraakt wordt door een meteoriet
+uint8_t meteor_hits_player(
+    const MeteorEvent *meteor,
+    int player_x,
+    int player_y)
+{
+    const int32_t collision_radius =
+        METEOR_RADIUS + BALL_RADIUS;
+
+    int32_t dx = (int32_t)meteor->x - player_x;
+    int32_t dy = (int32_t)meteor->y - player_y;
+
+    int32_t distance_squared = dx * dx + dy * dy;
+
+    if (distance_squared <=
+        collision_radius * collision_radius)
+    {
+        return 1;
+    }
+
+    return 0;
+}
