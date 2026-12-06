@@ -40,6 +40,16 @@ ISR(TIMER2_COMPA_vect)
     }
 }
 
+void game_timer_start(void)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        game_seconds = 0U;
+        millisecond_counter = 0U;
+        game_timer_running = 1U;
+    }
+}
+
 void game_timer_stop(void)
 {
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
