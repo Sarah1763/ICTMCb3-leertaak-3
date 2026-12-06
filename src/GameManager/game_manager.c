@@ -104,7 +104,26 @@ static void update_meteor(void)
         next_warning_index++;
     }
 }
+void game_manager_receive_seed(uint16_t seed)
+{
+    // Negeer seedberichten tijdens een actief potje
+    if (current_screen != MENU)
+    {
+        return;
+    }
 
+    meteor_seed = seed;
+
+    meteor_generate_planning(meteor_seed);
+
+    current_meteor_index = 0;
+    next_warning_index = 0;
+
+    current_screen = PLAYING;
+
+    lcd_draw_background();
+    game_timer_start();
+}
 /*
  * Verwerkt één frame: invoer lezen, posities bijwerken, wisselen van
  * speler, multiplayergegevens uitwisselen en het scherm tekenen.
@@ -143,6 +162,19 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
 
                     case MENU_SURVIVAL:
                         debug_send_string("SURVIVAL geselecteerd\r\n");
+
+                        // Voorkom een ongeldige seed
+                        if (meteor_seed == 0)
+                        {
+                            meteor_seed = 1;
+                        }
+
+                        // Verstuur de seed naar de andere Arduino
+                        ir_send_seed(meteor_seed);
+
+                        debug_send_string("Seed verstuurd: ");
+                        debug_send_number(meteor_seed);
+                        debug_send_string("\r\n");
 
                         // Genereer de meteorietplanning
                         meteor_generate_planning(meteor_seed);

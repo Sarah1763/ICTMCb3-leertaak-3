@@ -1,5 +1,6 @@
 #include "../config.h"
 #include "ir_transmitter.h"
+#include "ir_protocol.h"
 
 #include <util/delay.h>
 
@@ -21,7 +22,7 @@
 #define DELAY_STEP_US 10
 
 // zelfde ID als in ir_receiver.c, anders keurt die alles af
-#define IR_FRAME_ID 0xA7
+// #define IR_FRAME_ID 0xA7
 
 #define BITS_PER_BYTE 8
 #define MSB_MASK 0x80
@@ -97,20 +98,26 @@ static void send_byte(uint8_t value)
 // frame: header, ID, x, y, checksum en dan nog een stop mark
 // checksum is gewoon xor van het ID en de 4 bytes van x en y
 
-void ir_transmitter_send_position(uint16_t x, uint16_t y)
+
+// Verstuur een IR-frame met een berichttype en twee waarden
+static void ir_transmitter_send_frame(uint8_t frame_id,
+                                      uint16_t value1,
+                                      uint16_t value2)
 {
     uint8_t payload[PAYLOAD_LENGTH];
 
-    payload[0] = x >> 8;
-    payload[1] = x;
-    payload[2] = y >> 8;
-    payload[3] = y;
-    payload[4] = IR_FRAME_ID ^ payload[0] ^ payload[1]
+    payload[0] = value1 >> 8;
+    payload[1] = value1;
+    payload[2] = value2 >> 8;
+    payload[3] = value2;
+
+    payload[4] = frame_id ^ payload[0] ^ payload[1]
                  ^ payload[2] ^ payload[3];
 
     ir_mark(HEADER_MARK_US);
     ir_space(HEADER_SPACE_US);
-    send_byte(IR_FRAME_ID);
+
+    send_byte(frame_id);
 
     for (uint8_t i = 0; i < PAYLOAD_LENGTH; i++)
     {
@@ -119,4 +126,16 @@ void ir_transmitter_send_position(uint16_t x, uint16_t y)
 
     ir_mark(STOP_MARK_US);
     ir_space(FRAME_GAP_US);
+}
+
+// Verstuur de spelerspositie
+void ir_transmitter_send_position(uint16_t x, uint16_t y)
+{
+    ir_transmitter_send_frame(IR_FRAME_POSITION, x, y);
+}
+
+// Verstuur de meteorietseed
+void ir_transmitter_send_seed(uint16_t seed)
+{
+    ir_transmitter_send_frame(IR_FRAME_SEED, seed, 0);
 }
