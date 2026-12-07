@@ -46,7 +46,7 @@ static void next_step_after(uint16_t microseconds)
 }
 
 uint8_t ir_transmitter_is_busy(void) {
-    return sender_state == SENDER_IDLE;
+    return sender_state != SENDER_IDLE;
 }
 
 uint8_t ir_transmitter_start(uint32_t frame, uint16_t delay_us) // delay minimaal 100
@@ -57,11 +57,11 @@ uint8_t ir_transmitter_start(uint32_t frame, uint16_t delay_us) // delay minimaa
     {
         if (sender_state == SENDER_IDLE)
         {
-            bits_sent = frame;
+            bits_to_send = frame;
             bits_sent = 0;
             sender_state = SENDER_WAIT_BEFORE_START;
-            OCR1B = IR_US_TO_TICKS(delay_us);
-            TIFR1 |= (1 << OCF1B);
+            OCR1B = TCNT1 + IR_US_TO_TICKS(delay_us);
+            TIFR1 = (1 << OCF1B);
             TIMSK1 |= (1 << OCIE1B);
             result = 1;
         }else result = 0;

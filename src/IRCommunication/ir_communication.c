@@ -33,8 +33,8 @@ static uint8_t calculate_checksum(uint32_t frame) {
     uint8_t checksum = 0;
     for (uint8_t i = 0; i < 5; i++) {
         checksum ^= content & 0xF;
+        content >>= 4;
     }
-    content = frame >> 4;
     return checksum;
 }
 

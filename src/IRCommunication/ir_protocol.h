@@ -19,7 +19,7 @@
 #define IR_MARGIN_US           (IR_BASE_TIME_US / 2)
 
 // Zo lang stil midden in een bericht dan is het mislukt
-#define IR_ERROR_TIMEOUT_US    (5 * IR_BASE_TIME_US)
+#define IR_ERROR_TIMEOUT_US    (6 * IR_BASE_TIME_US)
 
 // Om de beurt zenden
 #define IR_REPLY_DELAY_US      2000  // wachten voordat je antwoordt
