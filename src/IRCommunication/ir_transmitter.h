@@ -2,5 +2,6 @@
 #define IR_TRANSMITTER_H
 #include <stdint.h>
 void ir_transmitter_init(void);
-void ir_transmitter_send_frame(uint32_t frame);
+uint8_t ir_transmitter_start(uint32_t frame, uint16_t delay_us);
+uint8_t ir_transmitter_is_busy(void);
 #endif
