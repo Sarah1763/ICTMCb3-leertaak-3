@@ -6,6 +6,7 @@
 #include "../config.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <util/delay.h>
 #include <util/atomic.h>
 

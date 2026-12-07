@@ -225,7 +225,10 @@ static uint8_t decode_frame(uint8_t *data)
     if (data[ID_BYTE] != IR_FRAME_POSITION &&
         data[ID_BYTE] != IR_FRAME_SEED &&
         data[ID_BYTE] != IR_FRAME_SEED_ACK &&
-        data[ID_BYTE] != IR_FRAME_START)
+        data[ID_BYTE] != IR_FRAME_START &&
+        data[ID_BYTE] != IR_FRAME_PAUSE &&
+        data[ID_BYTE] != IR_FRAME_RESUME &&
+        data[ID_BYTE] != IR_FRAME_STOP)
     {
         return 0;
     }

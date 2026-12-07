@@ -29,6 +29,21 @@ void ir_send_seed(uint16_t seed)
     ir_transmitter_send_seed(seed);
 }
 
+void ir_send_pause(void)
+{
+    ir_transmitter_send_pause();
+}
+
+void ir_send_resume(void)
+{
+    ir_transmitter_send_resume();
+}
+
+void ir_send_stop(void)
+{
+    ir_transmitter_send_stop();
+}
+
 // Ontvang een IR-frame met berichttype
 uint8_t ir_receive_frame(uint8_t *frame_id,
                          uint16_t *value1,

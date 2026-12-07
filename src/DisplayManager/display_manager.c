@@ -7,11 +7,11 @@
 #define NO_POSITION (-1)
 
 #define BACKGROUND_COLOR BLACK
-#define PLAYER1_COLOR RED
-#define PLAYER2_COLOR BLUE
 
-static int old_x1 = -1, old_y1 = -1;
-static int old_x2 = -1, old_y2 = -1;
+// Laatst getekende posities word bewaard tussen aanroepen.
+// Zodat we alleen de oude ball verwijderen en niet telkens helescherm refreshen.
+static int old_x1 = NO_POSITION, old_y1 = NO_POSITION;
+static int old_x2 = NO_POSITION, old_y2 = NO_POSITION;
 
 // Speler 1 begint naar rechts en speler 2 naar links
 static uint8_t player1_direction = PLAYER_RIGHT;
@@ -96,11 +96,6 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
 // tekent beide spelers
 void display_draw_player(const GameState *game)
 {
-    // Laatst getekende posities word bewaard tussen aanroepen.
-    // Zodat we alleen de oude ball verwijderen en niet telkens helescherm refreshen.
-    static int old_x1 = NO_POSITION, old_y1 = NO_POSITION;
-    static int old_x2 = NO_POSITION, old_y2 = NO_POSITION;
-
     // verwijderd eerst de oude bal en tekent daarna de nieuwe.
     if (old_x1 != NO_POSITION
         && (old_x1 != game->player_x || old_y1 != game->player_y))
@@ -123,6 +118,7 @@ void display_draw_player(const GameState *game)
             BALL_RADIUS * 2 + 1
         );
     }
+
     // Bewegingsrichting speler 1 bepalen
     if (old_x1 >= 0 && old_y1 >= 0)
     {
@@ -229,13 +225,14 @@ void display_draw_player(const GameState *game)
     old_x2 = game->player2_x;
     old_y2 = game->player2_y;
 }
+
 // Functie om de displaymanager te resetten
 void display_reset(void)
 {
-    old_x1 = -1;
-    old_y1 = -1;
-    old_x2 = -1;
-    old_y2 = -1;
+    old_x1 = NO_POSITION;
+    old_y1 = NO_POSITION;
+    old_x2 = NO_POSITION;
+    old_y2 = NO_POSITION;
 }
 
 void display_draw_game_over_screen(const GameState *game)

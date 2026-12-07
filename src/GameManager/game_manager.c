@@ -1,10 +1,12 @@
 #include "game_manager.h"
 #include "../Debug/debug.h"
 #include "../InputHandler/input_handler.h"
+#include "../InputHandler/touch.h"
 #include "../GameLogic/game_logic.h"
 #include "../MultiplayerManager/multiplayer_manager.h"
 #include "../IRCommunication/ir_communication.h"
 #include "../DisplayManager/display_manager.h"
+#include "../DisplayManager/lcd.h"
 #include "../GameLogic/meteor_logic.h"
 #include "../DisplayManager/meteor.h"
 #include "../DisplayManager/background.h"
@@ -355,6 +357,84 @@ static void update_meteor(void)
     }
 }
 
+static void redraw_active_meteors(void)
+{
+    uint32_t seconds;
+    uint16_t milliseconds;
+    game_timer_get_time(&seconds, &milliseconds);
+
+    for (uint16_t i = 0; i < meteor_get_count(); i++)
+    {
+        const MeteorEvent *meteor = meteor_get_event(i);
+        MeteorState state = meteor_get_state(meteor, seconds, milliseconds);
+
+        if (state == METEOR_WARNING)
+        {
+            lcd_draw_meteor_warning(meteor->x, meteor->y);
+        }
+        else if (state == METEOR_FALLING)
+        {
+            int x, y;
+            uint16_t frame = (milliseconds / METEOR_FRAME_INTERVAL_MS) * METEOR_FRAME_INTERVAL_MS;
+            meteor_get_falling_position(meteor, frame, &x, &y);
+            lcd_draw_meteor(x, y);
+        }
+        else if (state == METEOR_IMPACT)
+        {
+            uint8_t frame = milliseconds < EXPLOSION_GROW_MS ? 0 :
+                            milliseconds < EXPLOSION_FADE_MS ? 1 : 2;
+            lcd_draw_meteor_explosion(meteor->x, meteor->y, frame);
+        }
+    }
+}
+
+void game_manager_receive_pause(void)
+{
+    if (current_screen != PLAYING)
+    {
+        return;
+    }
+
+    game_timer_stop();
+    current_screen = PAUSED;
+    loaded_pause_screen = 0U;
+    touch_was_pressed = 1U;
+}
+
+void game_manager_receive_resume(void)
+{
+    if (current_screen != PAUSED)
+    {
+        return;
+    }
+
+    loaded_pause_screen = 0U;
+    current_screen = PLAYING;
+    touch_was_pressed = 1U;
+    lcd_draw_background(game.player1_lives, game.player2_lives);
+    display_reset();
+    redraw_active_meteors();
+    display_draw_player(&game);
+    lcd_draw_clock();
+    game_timer_resume();
+}
+
+void game_manager_receive_stop(void)
+{
+    if (current_screen != PAUSED && current_screen != PLAYING)
+    {
+        return;
+    }
+
+    loaded_pause_screen = 0U;
+    current_screen = MENU;
+    touch_was_pressed = 1U;
+    game_timer_stop();
+    game_init(&game);
+    display_reset();
+    display_draw_menu();
+}
+
 // Ontvang de meteorietseed van de andere Arduino
 void game_manager_receive_seed(uint16_t seed)
 {
@@ -493,9 +573,8 @@ void game_manager_update(uint32_t opponent_x,
                 if ((touch_x >= 220U) && (touch_x < 248U) &&
                     (touch_y >= 2U) && (touch_y < 23U))
                 {
-                    current_screen = PAUSED;
-                    loaded_pause_screen = 0U;
-                    game_timer_stop();
+                    game_manager_receive_pause();
+                    ir_send_pause();
 
                     debug_send_string("PAUZE geselecteerd\r\n");
 
@@ -556,20 +635,14 @@ void game_manager_update(uint32_t opponent_x,
                 {
                 case PAUSE_RESUME:
                     debug_send_string("HERVATTEN geselecteerd\r\n");
-                    loaded_pause_screen = 0U;
-                    current_screen = PLAYING;
-                    lcd_draw_background(game.player1_lives,
-                                        game.player2_lives);
-                    game_timer_resume();
+                    ir_send_resume();
+                    game_manager_receive_resume();
                     break;
 
                 case PAUSE_MENU:
                     debug_send_string("HOOFDMENU geselecteerd\r\n");
-                    loaded_pause_screen = 0U;
-                    current_screen = MENU;
-                    game_timer_stop();
-                    game_init(&game);
-                    display_draw_menu();
+                    ir_send_stop();
+                    game_manager_receive_stop();
                     break;
 
                 default:

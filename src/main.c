@@ -1,4 +1,3 @@
-
 #include <stdint.h>
 
 #include "GameManager/game_manager.h"
@@ -53,6 +52,24 @@ int main(void)
                     debug_send_string("\r\n");
 
                     game_manager_receive_seed(value1);
+
+                    break;
+
+                case IR_FRAME_PAUSE:
+
+                    game_manager_receive_pause();
+
+                    break;
+
+                case IR_FRAME_RESUME:
+
+                    game_manager_receive_resume();
+
+                    break;
+
+                case IR_FRAME_STOP:
+
+                    game_manager_receive_stop();
 
                     break;
             }
