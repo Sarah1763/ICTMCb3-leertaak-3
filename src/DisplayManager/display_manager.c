@@ -1,0 +1,306 @@
+#include "display_manager.h"
+#include "lcd.h"
+#include "background.h"
+#include "../config.h"
+
+// Markeert dat er nog geen vorige positie is voor eerste frame
+#define NO_POSITION (-1)
+
+#define BACKGROUND_COLOR BLACK
+#define PLAYER1_COLOR RED
+#define PLAYER2_COLOR BLUE
+
+static int old_x1 = -1, old_y1 = -1;
+static int old_x2 = -1, old_y2 = -1;
+
+// Speler 1 begint naar rechts en speler 2 naar links
+static uint8_t player1_direction = PLAYER_RIGHT;
+static uint8_t player2_direction = PLAYER_LEFT;
+
+void display_init(void) 
+{ 
+    lcd_init(); 
+}
+
+void display_draw_menu(void)
+{
+    lcd_fill_screen(BLACK);
+
+    // Verbindingssignaal (linksbovenin)
+    lcd_draw_string(10, 10, "O NIET VERBONDEN", WHITE, BLACK, 1);
+
+    // Titel
+    lcd_draw_string(50, 60, "METEOR MAYHEM", RED, BLACK, 3);
+
+    // Knop voor verbinden van apparaten
+    lcd_draw_rect(35, 115, 250, 35, WHITE);
+    lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
+
+    // Knop voor gamemode plunder
+    lcd_draw_rect(25, 175, 130, 45, WHITE);
+    lcd_draw_string(46, 190, "PLUNDER", WHITE, BLACK, 2);
+
+    // Knop voor gamemode survival
+    lcd_draw_rect(165, 175, 130, 45, WHITE);
+    lcd_draw_string(180, 190, "SURVIVAL", WHITE, BLACK, 2);
+
+    // Knop voor highscores
+    lcd_draw_rect(240, 10, 32, 32, YELLOW);
+    draw_trophy(240, 13, YELLOW);
+
+    // Knop voor volume
+    lcd_draw_rect(280, 10, 32, 32, WHITE);
+    draw_speaker(280, 13, WHITE);
+}
+
+MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
+{
+    // Verbinden
+    if (x >= 35 && x <= 285 &&
+        y >= 115 && y <= 150)
+    {
+        return MENU_CONNECT;
+    }
+
+    // Plunder
+    if (x >= 25 && x <= 155 &&
+        y >= 175 && y <= 220)
+    {
+        return MENU_PLUNDER;
+    }
+
+    // Survival
+    if (x >= 165 && x <= 295 &&
+        y >= 175 && y <= 220)
+    {
+        return MENU_SURVIVAL;
+    }
+
+    // Highscores
+    if (x >= 240 && x <= 272 &&
+        y >= 10 && y <= 42)
+    {
+        return MENU_HIGHSCORE;
+    }
+
+    // Volume
+    if (x >= 280 && x <= 312 &&
+        y >= 10 && y <= 42)
+    {
+        return MENU_VOLUME;
+    }
+
+    return MENU_NONE;
+}
+
+// tekent beide spelers
+void display_draw_player(const GameState *game)
+{
+    // Laatst getekende posities word bewaard tussen aanroepen.
+    // Zodat we alleen de oude ball verwijderen en niet telkens helescherm refreshen.
+    static int old_x1 = NO_POSITION, old_y1 = NO_POSITION;
+    static int old_x2 = NO_POSITION, old_y2 = NO_POSITION;
+
+    // verwijderd eerst de oude bal en tekent daarna de nieuwe.
+    if (old_x1 != NO_POSITION
+        && (old_x1 != game->player_x || old_y1 != game->player_y))
+    {
+        lcd_draw_background_region(
+            old_x1 - BALL_RADIUS,
+            old_y1 - BALL_RADIUS,
+            BALL_RADIUS * 2 + 1,
+            BALL_RADIUS * 2 + 1
+        );
+    }
+
+    if (old_x2 != NO_POSITION
+        && (old_x2 != game->player2_x || old_y2 != game->player2_y))
+    {
+        lcd_draw_background_region(
+            old_x2 - BALL_RADIUS,
+            old_y2 - BALL_RADIUS,
+            BALL_RADIUS * 2 + 1,
+            BALL_RADIUS * 2 + 1
+        );
+    }
+    // Bewegingsrichting speler 1 bepalen
+    if (old_x1 >= 0 && old_y1 >= 0)
+    {
+        int dx = game->player_x - old_x1;
+        int dy = game->player_y - old_y1;
+
+        if (dx > 0 && dy < 0)
+        {
+            player1_direction = PLAYER_UP_RIGHT;
+        }
+        else if (dx > 0 && dy > 0)
+        {
+            player1_direction = PLAYER_DOWN_RIGHT;
+        }
+        else if (dx < 0 && dy < 0)
+        {
+            player1_direction = PLAYER_UP_LEFT;
+        }
+        else if (dx < 0 && dy > 0)
+        {
+            player1_direction = PLAYER_DOWN_LEFT;
+        }
+        else if (dx > 0)
+        {
+            player1_direction = PLAYER_RIGHT;
+        }
+        else if (dx < 0)
+        {
+            player1_direction = PLAYER_LEFT;
+        }
+        else if (dy < 0)
+        {
+            player1_direction = PLAYER_UP;
+        }
+        else if (dy > 0)
+        {
+            player1_direction = PLAYER_DOWN;
+        }
+    }
+
+    // Bewegingsrichting speler 2 bepalen
+    if (old_x2 >= 0 && old_y2 >= 0)
+    {
+        int dx = game->player2_x - old_x2;
+        int dy = game->player2_y - old_y2;
+
+        if (dx > 0 && dy < 0)
+        {
+            player2_direction = PLAYER_UP_RIGHT;
+        }
+        else if (dx > 0 && dy > 0)
+        {
+            player2_direction = PLAYER_DOWN_RIGHT;
+        }
+        else if (dx < 0 && dy < 0)
+        {
+            player2_direction = PLAYER_UP_LEFT;
+        }
+        else if (dx < 0 && dy > 0)
+        {
+            player2_direction = PLAYER_DOWN_LEFT;
+        }
+        else if (dx > 0)
+        {
+            player2_direction = PLAYER_RIGHT;
+        }
+        else if (dx < 0)
+        {
+            player2_direction = PLAYER_LEFT;
+        }
+        else if (dy < 0)
+        {
+            player2_direction = PLAYER_UP;
+        }
+        else if (dy > 0)
+        {
+            player2_direction = PLAYER_DOWN;
+        }
+    }
+
+    // Spelers tekenen met hun eigen kleur en bewegingsrichting
+    lcd_draw_player(
+        game->player_x,
+        game->player_y,
+        PLAYER1_COLOR,
+        PLAYER1_SHADOW,
+        PLAYER1_HIGHLIGHT,
+        player1_direction
+    );
+
+    lcd_draw_player(
+        game->player2_x,
+        game->player2_y,
+        PLAYER2_COLOR,
+        PLAYER2_SHADOW,
+        PLAYER2_HIGHLIGHT,
+        player2_direction
+    );
+
+    // Huidige posities van beide spelers bewaren voor het volgende frame
+    old_x1 = game->player_x;
+    old_y1 = game->player_y;
+
+    old_x2 = game->player2_x;
+    old_y2 = game->player2_y;
+}
+// Functie om de displaymanager te resetten
+void display_reset(void)
+{
+    old_x1 = -1;
+    old_y1 = -1;
+    old_x2 = -1;
+    old_y2 = -1;
+}
+
+void display_draw_game_over_screen(const GameState *game)
+{
+    lcd_fill_screen(BLACK);
+
+    // Titel
+    lcd_draw_string(79, 30, "GAME OVER", RED, BLACK, 3);
+
+    // Winnaar
+    if (game->winner == PLAYER_SELF)
+    {
+        lcd_draw_string(55, 65, "WINNAAR: SPELER 1", GREEN, BLACK, 2);
+    }
+    else
+    {
+        lcd_draw_string(55, 65, "WINNAAR: SPELER 2", GREEN, BLACK, 2);
+    }
+
+    // Klok met de gespeelde tijd
+    lcd_draw_clock_game_over();
+
+    // Knop opnieuw spelen
+    lcd_draw_rect(45, 120, 230, 40, WHITE);
+    lcd_draw_string(76, 133, "OPNIEUW SPELEN", WHITE, BLACK, 2);
+
+    // Knop hoofdmenu
+    lcd_draw_rect(45, 180, 230, 40, WHITE);
+    lcd_draw_string(106, 193, "HOOFDMENU", WHITE, BLACK, 2);
+
+    player1_direction = PLAYER_RIGHT;
+    player2_direction = PLAYER_LEFT;
+}
+
+GameoverAction display_game_over_handle_touch(uint16_t x, uint16_t y)
+{
+    // Opnieuw spelen
+    if (x >= 45 && x <= 275 &&
+        y >= 120 && y <= 160)
+    {
+        return GAMEOVER_PLAY_AGAIN;
+    }
+
+    // Hoofdmenu
+    if (x >= 45 && x <= 275 &&
+        y >= 180 && y <= 220)
+    {
+        return GAMEOVER_MENU;
+    }
+
+    return GAMEOVER_NONE;
+}
+
+void display_draw_pause_screen(void)
+{
+    lcd_fill_screen(BLACK);
+
+    // Titel pauzescherm
+    lcd_draw_string(106, 40, "PAUZE", YELLOW, BLACK, 3);
+
+    // Knop voor hervatten
+    lcd_draw_rect(45, 85, 230, 40, WHITE);
+    lcd_draw_string(106, 98, "HERVATTEN", WHITE, BLACK, 2);
+
+    // Knop voor terugkeren naar hoofdmenu
+    lcd_draw_rect(45, 145, 230, 40, WHITE);
+    lcd_draw_string(106, 158, "HOOFDMENU", WHITE, BLACK, 2);
+}
