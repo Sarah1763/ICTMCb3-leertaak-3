@@ -70,10 +70,12 @@ uint8_t touch_read_lcd(uint16_t *x, uint16_t *y)
     uint16_t raw_x, raw_y;
 
     if (!touch_read(&raw_x, &raw_y))
-        return 0;
+    {
+        return 0;   // niet aangeraakt
+    }
 
     *x = 320 - raw_y;
     *y = raw_x;
 
-    return 1;
+    return 1;       // aangeraakt
 }

@@ -2,6 +2,7 @@
 #include <avr/interrupt.h>
 #include <util/atomic.h>
 #include "game_timer.h"
+#include "IRCommunication/ir_communication.h"
 
 volatile uint32_t game_seconds = 0;
 static volatile uint16_t millisecond_counter = 0;
@@ -28,6 +29,7 @@ void game_timer_init(void)
 
 ISR(TIMER2_COMPA_vect)
 {
+    ir_tick_1ms();
     if (game_timer_running)
     {
         millisecond_counter++;

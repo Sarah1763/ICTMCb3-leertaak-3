@@ -20,4 +20,6 @@ void lcd_draw_lives(int8_t player1_lives, int8_t player2_lives);
 void lcd_draw_clock(void);
 void lcd_draw_clock_game_over(void);
 
+void lcd_draw_lives(int8_t player1_lives, int8_t player2_lives);
+void lcd_draw_clock(void);
 #endif

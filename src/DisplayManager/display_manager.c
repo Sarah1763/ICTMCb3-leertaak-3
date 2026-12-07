@@ -2,6 +2,7 @@
 #include "lcd.h"
 #include "background.h"
 #include "../config.h"
+#include "IRCommunication/ir_communication.h"
 
 // Markeert dat er nog geen vorige positie is voor eerste frame
 #define NO_POSITION (-1)
@@ -17,9 +18,9 @@ static int old_x2 = NO_POSITION, old_y2 = NO_POSITION;
 static uint8_t player1_direction = PLAYER_RIGHT;
 static uint8_t player2_direction = PLAYER_LEFT;
 
-void display_init(void) 
-{ 
-    lcd_init(); 
+void display_init(void)
+{
+    lcd_init();
 }
 
 void display_draw_menu(void)
@@ -27,8 +28,7 @@ void display_draw_menu(void)
     lcd_fill_screen(BLACK);
 
     // Verbindingssignaal (linksbovenin)
-    lcd_draw_string(10, 10, "O NIET VERBONDEN", WHITE, BLACK, 1);
-
+    display_draw_connection_status(CONNECTION_NOT_CONNECTED);
     // Titel
     lcd_draw_string(50, 60, "METEOR MAYHEM", RED, BLACK, 3);
 
@@ -53,13 +53,38 @@ void display_draw_menu(void)
     draw_speaker(280, 13, WHITE);
 }
 
+// Alle teksten zijn 16 tekens, zodat de nieuwe de oude helemaal bedekt.
+void display_draw_connection_status(ConnectionStatus status)
+{
+    switch (status)
+    {
+        case CONNECTION_CONNECTED:
+            if (ir_is_host()) {
+                lcd_draw_string(10, 10, "O VERBONDEN - Host     ", GREEN, BLACK, 1);
+            }else {
+                lcd_draw_string(10, 10, "O VERBONDEN     ", GREEN, BLACK, 1);
+            }
+            break;
+
+        case CONNECTION_SEARCHING:
+            lcd_draw_string(10, 10, "O ZOEKEN...     ", YELLOW, BLACK, 1);
+            break;
+
+        default:
+            lcd_draw_string(10, 10, "O NIET VERBONDEN", WHITE, BLACK, 1);
+            break;
+    }
+}
+
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
 {
-    // Verbinden
-    if (x >= 35 && x <= 285 &&
-        y >= 115 && y <= 150)
-    {
-        return MENU_CONNECT;
+    if (!ir_is_connected()) {
+        // Verbinden
+        if (x >= 35 && x <= 285 &&
+            y >= 115 && y <= 150)
+        {
+            return MENU_CONNECT;
+        }
     }
 
     // Plunder

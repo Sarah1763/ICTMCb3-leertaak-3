@@ -4,6 +4,8 @@
 #include "../DisplayManager/game_timer.h"
 #include "../config.h"
 #include <stdint.h>
+#include "../DisplayManager/lcd.h"
+#include "DisplayManager/game_timer.h"
 
 // Afstand van het schermmidden tot de startpositie van elke bal.
 #define START_OFFSET_X 50
@@ -105,7 +107,7 @@ void game_update_player(GameState *game, const ControllerInput *input,
     }
 
     if(switch_pressed()){
-        game_live_down(game, PLAYER_OPPONENT);
+        game_live_down(game, PLAYER_SELF);
     }
 }
 
@@ -142,6 +144,7 @@ void game_live_down(GameState *game, int8_t player)
     // Verwerk schade aan speler 2
     else
     {
+
         if (game->player2_lives > 0)
         {
             game->player2_lives--;

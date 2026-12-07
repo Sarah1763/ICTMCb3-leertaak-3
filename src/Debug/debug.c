@@ -71,6 +71,13 @@ void debug_send_number16(uint16_t v)
     debug_send_string(b);
 }
 
+void debug_send_number32(uint32_t v)
+{
+    char b[11];
+    ultoa(v, b, 10);
+    debug_send_string(b);
+}
+
 void debug_print_touch(uint16_t x, uint16_t y)
 {
     debug_send_string("Touch X=");

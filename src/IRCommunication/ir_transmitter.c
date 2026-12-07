@@ -1,156 +1,133 @@
 #include "../config.h"
 #include "ir_transmitter.h"
+#include <util/atomic.h>
 #include "ir_protocol.h"
 
-#include <util/delay.h>
+enum { SENDER_IDLE, SENDER_WAIT_BEFORE_START, SENDER_START_PULSE,
+       SENDER_START_PAUSE, SENDER_BIT_PULSE, SENDER_BIT_PAUSE,
+       SENDER_STOP_PULSE, SENDER_AFTER_SEND_PAUSE };
+
+static volatile uint8_t  sender_state = SENDER_IDLE;
+static volatile uint32_t bits_to_send = 0;
+static volatile uint8_t  bits_sent = 0;
 
 // led moet op PD6, dat is OC0A en die pin kan timer0 zelf togglen
 #define IR_TX_BIT PD6
 
-// 16MHz / (2 * (210 + 1)) = ongeveer 38kHz, dat verwacht de ontvanger
-#define IR_CARRIER_OCR 210
-
-// tijden in us, moeten binnen de grenzen van ir_receiver.c vallen
-#define HEADER_MARK_US 3000
-#define HEADER_SPACE_US 1500
-#define BIT_MARK_US 500
-#define ZERO_SPACE_US 500
-#define ONE_SPACE_US 1500
-#define STOP_MARK_US 500
-#define FRAME_GAP_US 3000
-
 #define DELAY_STEP_US 10
 
-// zelfde ID als in ir_receiver.c, anders keurt die alles af
-// #define IR_FRAME_ID 0xA7
-
 #define BITS_PER_BYTE 8
-#define MSB_MASK 0x80
-
-// x hoog, x laag, y hoog, y laag, checksum
-#define PAYLOAD_LENGTH 5
 
 // timer nog niet starten, dat gebeurt pas in ir_mark
 void ir_transmitter_init(void)
 {
-    DDRD |= (1 << IR_TX_BIT);
-
-    TCCR0A = 0;
-    TCCR0B = 0;
-    TCNT0 = 0;
-    OCR0A = IR_CARRIER_OCR;
+    DDRD  |=  (1 << IR_TX_BIT); // pin 6 van poort D is een uitgang
+    PORTD &= ~(1 << IR_TX_BIT); // lamp uit
+    TCCR0A = (1 << WGM01);      // Timer0 telt tot OCR0A en begint opnieuw
+    OCR0A  = IR_CARRIER_LIMIT;  // ongeveer 38 000 keer per seconde
+    TCCR0B = (1 << CS00);       // Timer0 starten zonder deler em blijgt de hele tijd aan
+    TIMSK1 &= ~(1 << OCIE1B);   // zender-interrupt nog uit
+    sender_state = SENDER_IDLE;
 }
-
-// _delay_us wil een vaste waarde, daarom wachten in stapjes van 10us
-static void wait_us(uint16_t us)
+static void carrier_on(void)
 {
-    while (us > 0)
-    {
-        _delay_us(DELAY_STEP_US);
-        us = (us > DELAY_STEP_US) ? us - DELAY_STEP_US : 0;
-    }
+    TCCR0A |= (1 << COM0A0);     // Timer0 schakelt de pin om: lampje knippert
 }
 
-// timer uit en pin laag, anders kan de led blijven branden
 static void carrier_off(void)
 {
-    TCCR0B = 0;
-    TCCR0A = (1 << WGM01);
-    PORTD &= ~(1 << IR_TX_BIT);
+    TCCR0A &= ~(1 << COM0A0);    // pin los van Timer0; Timer0 telt door
+    PORTD  &= ~(1 << IR_TX_BIT); // pin laag: lampje zeker uit
 }
 
-// 38kHz aan voor een tijdje, timer0 in CTC mode togglet de pin
-static void ir_mark(uint16_t us)
+static void next_step_after(uint16_t microseconds)
 {
-    TCNT0 = 0;
-    TCCR0A = (1 << WGM01) | (1 << COM0A0);
-    TCCR0B = (1 << CS00);
-
-    wait_us(us);
-
-    carrier_off();
+    OCR1B += IR_US_TO_TICKS(microseconds); // volgende interrupt na de vorige
 }
 
-static void ir_space(uint16_t us)
-{
-    carrier_off();
-    wait_us(us);
+uint8_t ir_transmitter_is_busy(void) {
+    return sender_state != SENDER_IDLE;
 }
 
-// korte space is een 0, lange space is een 1
-static void send_bit(uint8_t bit)
+uint8_t ir_transmitter_start(uint32_t frame, uint16_t delay_us) // delay minimaal 100
 {
-    ir_mark(BIT_MARK_US);
-    ir_space(bit ? ONE_SPACE_US : ZERO_SPACE_US);
-}
+    uint8_t result = 0;
 
-// MSB eerst
-static void send_byte(uint8_t value)
-{
-    for (uint8_t i = 0; i < BITS_PER_BYTE; i++)
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
     {
-        send_bit((value & MSB_MASK) != 0);
-        value <<= 1;
-    }
-}
-
-
-// frame: header, ID, x, y, checksum en dan nog een stop mark
-// checksum is gewoon xor van het ID en de 4 bytes van x en y
-
-
-// Verstuur een IR-frame met een berichttype en twee waarden
-static void ir_transmitter_send_frame(uint8_t frame_id,
-                                      uint16_t value1,
-                                      uint16_t value2)
-{
-    uint8_t payload[PAYLOAD_LENGTH];
-
-    payload[0] = value1 >> 8;
-    payload[1] = value1;
-    payload[2] = value2 >> 8;
-    payload[3] = value2;
-
-    payload[4] = frame_id ^ payload[0] ^ payload[1]
-                 ^ payload[2] ^ payload[3];
-
-    ir_mark(HEADER_MARK_US);
-    ir_space(HEADER_SPACE_US);
-
-    send_byte(frame_id);
-
-    for (uint8_t i = 0; i < PAYLOAD_LENGTH; i++)
-    {
-        send_byte(payload[i]);
+        if (sender_state == SENDER_IDLE)
+        {
+            bits_to_send = frame;
+            bits_sent = 0;
+            sender_state = SENDER_WAIT_BEFORE_START;
+            OCR1B = TCNT1 + IR_US_TO_TICKS(delay_us);
+            TIFR1 = (1 << OCF1B);
+            TIMSK1 |= (1 << OCIE1B);
+            result = 1;
+        }else result = 0;
     }
 
-    ir_mark(STOP_MARK_US);
-    ir_space(FRAME_GAP_US);
+    return result;
 }
 
-// Verstuur de spelerspositie
-void ir_transmitter_send_position(uint16_t x, uint16_t y)
+ISR(TIMER1_COMPB_vect)
 {
-    ir_transmitter_send_frame(IR_FRAME_POSITION, x, y);
-}
+    uint8_t bit;
 
-// Verstuur de meteorietseed
-void ir_transmitter_send_seed(uint16_t seed)
-{
-    ir_transmitter_send_frame(IR_FRAME_SEED, seed, 0);
-}
+    switch (sender_state)
+    {
+        case SENDER_WAIT_BEFORE_START:
+            carrier_on();
+            next_step_after(IR_START_PULSE_US);
+            sender_state = SENDER_START_PULSE;
+            break;
 
-void ir_transmitter_send_pause(void)
-{
-    ir_transmitter_send_frame(IR_FRAME_PAUSE, 0, 0);
-}
+        case SENDER_START_PULSE:
+            carrier_off();
+            next_step_after(IR_START_PAUSE_US);
+            sender_state = SENDER_START_PAUSE;
+            break;
 
-void ir_transmitter_send_resume(void)
-{
-    ir_transmitter_send_frame(IR_FRAME_RESUME, 0, 0);
-}
+        case SENDER_START_PAUSE:
+            carrier_on();
+            next_step_after(IR_BIT_PULSE_US);
+            sender_state = SENDER_BIT_PULSE;
+            break;
 
-void ir_transmitter_send_stop(void)
-{
-    ir_transmitter_send_frame(IR_FRAME_STOP, 0, 0);
+        case SENDER_BIT_PULSE:
+            carrier_off();
+            bit = (bits_to_send >> (IR_FRAME_BITS - 1)) & 1;
+            bits_to_send <<= 1;
+            bits_sent++;
+            next_step_after(bit ? IR_ONE_PAUSE_US : IR_ZERO_PAUSE_US);
+            sender_state = SENDER_BIT_PAUSE;
+            break;
+
+        case SENDER_BIT_PAUSE:
+            carrier_on();
+            if (bits_sent < IR_FRAME_BITS)
+            {
+                next_step_after(IR_BIT_PULSE_US);   // volgende bit
+                sender_state = SENDER_BIT_PULSE;
+            }
+            else
+            {
+                next_step_after(IR_STOP_PULSE_US);  // alle bits verstuurd
+                sender_state = SENDER_STOP_PULSE;
+            }
+            break;
+
+        case SENDER_STOP_PULSE:
+            carrier_off();
+            next_step_after(IR_AFTER_SEND_PAUSE_US);
+            sender_state = SENDER_AFTER_SEND_PAUSE;
+            break;
+
+        case SENDER_AFTER_SEND_PAUSE:
+        default:
+            carrier_off();              // lampje zeker uit
+            TIMSK1 &= ~(1 << OCIE1B);   // geen zend-interrupts meer
+            sender_state = SENDER_IDLE; // zender is weer vrij
+            break;
+    }
 }
