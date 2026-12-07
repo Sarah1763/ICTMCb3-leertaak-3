@@ -72,6 +72,14 @@
 #define PLAYER_SELF 0
 #define PLAYER_OPPONENT 1
 
+#define METEOR_FRAME_INTERVAL_MS 100
+#define METEOR_NO_FRAME UINT16_MAX
+
+#define EXPLOSION_START_MS       500
+#define EXPLOSION_GROW_MS        650
+#define EXPLOSION_FADE_MS        850
+#define EXPLOSION_NO_FRAME       UINT8_MAX
+
 extern uint16_t opponent_x;
 extern uint16_t opponent_y;
 extern uint8_t opponent_received;

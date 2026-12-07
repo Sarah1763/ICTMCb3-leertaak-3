@@ -4,10 +4,14 @@
 #include <stddef.h>
 #include <avr/pgmspace.h>
 
+#define METEOR_FALLING_TIME_MS 500
 #define METEOR_RNG_SHIFT_A 13
 #define METEOR_RNG_SHIFT_B 17
 #define METEOR_RNG_SHIFT_C 5
 #define METEOR_RNG_DEFAULT_SEED 1UL
+
+#define METEOR_FLIGHT_OFFSET_X 10
+#define METEOR_FLIGHT_OFFSET_Y 10
 
 // Afzonderlijke RNG-status voor meteorieten
 static uint32_t meteor_rng_state = METEOR_RNG_DEFAULT_SEED;
@@ -225,20 +229,100 @@ const MeteorEvent *meteor_get_event(uint16_t index)
     return &meteor_planning[index];
 }
 
-// Bepaal de status van een meteoriet
+// Bepaal de huidige status van een meteoriet
 MeteorState meteor_get_state(const MeteorEvent *meteor,
-                             uint32_t elapsed_seconds)
+                             uint32_t elapsed_seconds,
+                             uint16_t elapsed_milliseconds)
 {
-    if (elapsed_seconds >= meteor->impact_time)
+    // De meteoriet is volledig afgelopen
+    if (elapsed_seconds > meteor->impact_time)
     {
+        return METEOR_FINISHED;
+    }
+
+    // Meteoriet verschijnt en slaat daarna in
+    if (elapsed_seconds == meteor->impact_time)
+    {
+        if (elapsed_milliseconds < METEOR_FALLING_TIME_MS)
+        {
+            return METEOR_FALLING;
+        }
+
         return METEOR_IMPACT;
     }
 
-    if (elapsed_seconds + METEOR_WARNING_TIME
-        >= meteor->impact_time)
+    // Waarschuwing tonen voor de meteoriet verschijnt
+    if (meteor->impact_time - elapsed_seconds
+        <= METEOR_WARNING_TIME)
     {
         return METEOR_WARNING;
     }
 
     return METEOR_WAITING;
+}
+// Bereken de positie van een vallende meteoriet
+void meteor_get_falling_position(
+    const MeteorEvent *meteor,
+    uint16_t elapsed_milliseconds,
+    int *x,
+    int *y)
+{
+    int start_x = meteor->x + METEOR_FLIGHT_OFFSET_X;
+    int start_y = meteor->y - METEOR_FLIGHT_OFFSET_Y;
+
+    const int max_x = LCD_WIDTH - METEOR_RADIUS - 1;
+    const int min_y = HUD_HEIGHT + METEOR_RADIUS;
+
+    // Houd de meteoriet binnen het speelveld
+    if (start_x > max_x)
+    {
+        start_x = max_x;
+    }
+
+    if (start_y < min_y)
+    {
+        start_y = min_y;
+    }
+
+    // Verdeel de beweging in stappen van 50 ms
+    uint16_t flight_time =
+        (elapsed_milliseconds / METEOR_FRAME_INTERVAL_MS)
+        * METEOR_FRAME_INTERVAL_MS;
+
+    if (flight_time > METEOR_FALLING_TIME_MS)
+    {
+        flight_time = METEOR_FALLING_TIME_MS;
+    }
+
+    // Bereken de positie tussen beginpunt en impactlocatie
+    *x = start_x +
+         ((int32_t)(meteor->x - start_x) * flight_time)
+         / METEOR_FALLING_TIME_MS;
+
+    *y = start_y +
+         ((int32_t)(meteor->y - start_y) * flight_time)
+         / METEOR_FALLING_TIME_MS;
+}
+
+// Controleer of een speler geraakt wordt door een meteoriet
+uint8_t meteor_hits_player(
+    const MeteorEvent *meteor,
+    int player_x,
+    int player_y)
+{
+    const int32_t collision_radius =
+        METEOR_RADIUS + BALL_RADIUS;
+
+    int32_t dx = (int32_t)meteor->x - player_x;
+    int32_t dy = (int32_t)meteor->y - player_y;
+
+    int32_t distance_squared = dx * dx + dy * dy;
+
+    if (distance_squared <=
+        collision_radius * collision_radius)
+    {
+        return 1;
+    }
+
+    return 0;
 }
