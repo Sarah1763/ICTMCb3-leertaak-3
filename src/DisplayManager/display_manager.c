@@ -245,11 +245,11 @@ void display_draw_game_over_screen(const GameState *game)
     // Winnaar
     if (game->winner == PLAYER_SELF)
     {
-        lcd_draw_string(55, 65, "WINNAAR: SPELER 1", GREEN, BLACK, 2);
+        lcd_draw_string(120, 65, "YOU WIN", GREEN, BLACK, 2);
     }
     else
     {
-        lcd_draw_string(55, 65, "WINNAAR: SPELER 2", GREEN, BLACK, 2);
+        lcd_draw_string(120, 65, "YOU LOSE", GREEN, BLACK, 2);
     }
 
     // Klok met de gespeelde tijd
