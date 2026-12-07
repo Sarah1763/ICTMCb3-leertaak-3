@@ -5,6 +5,7 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include <stdint.h>
+#include "ir_transmitter.h"
 
 #define IR_RX_PIN PIND
 #define IR_RX_BIT PD2
@@ -65,6 +66,13 @@ ISR(INT0_vect) {
     uint16_t now = TCNT1;
     uint16_t duration = now - last_edge_time;
     last_edge_time = now;
+
+    if (ir_transmitter_is_busy())
+    {
+        receiver_state = WAIT_FOR_START; // zo dat het eige signaal negeert
+        TIMSK1 &= ~(1 << OCIE1A);        // vangnet uit
+        return;
+    }
 
     uint8_t pin_high = (IR_RX_PIN & (1 << IR_RX_BIT)) !=0;
     uint8_t bit = 0;

@@ -77,6 +77,7 @@ void ir_frame_received(uint32_t frame)
     {
         frames_bad++;
     }
+    start_my_turn();
 }
 
 void ir_tick_1ms(void)
