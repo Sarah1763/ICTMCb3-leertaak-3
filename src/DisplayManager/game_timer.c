@@ -46,9 +46,9 @@ void game_timer_start(void)
 {
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
     {
-        game_seconds = 0;
-        millisecond_counter = 0;
-        game_timer_running = 1;
+        game_seconds = 0U;
+        millisecond_counter = 0U;
+        game_timer_running = 1U;
     }
 }
 
@@ -56,7 +56,18 @@ void game_timer_stop(void)
 {
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
     {
-        game_timer_running = 0;
+        game_timer_running = 0U;
+    }
+}
+
+/**
+ * @brief Hervat de speeltijd zonder de verstreken tijd te resetten.
+ */
+void game_timer_resume(void)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        game_timer_running = 1U;
     }
 }
 

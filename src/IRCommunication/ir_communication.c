@@ -252,3 +252,29 @@ uint8_t ir_is_host(void)
 {
     return is_host;
 }
+
+void ir_send_pause(void)
+{
+    ir_transmitter_send_pause();
+}
+
+void ir_send_resume(void)
+{
+    ir_transmitter_send_resume();
+}
+
+void ir_send_stop(void)
+{
+    ir_transmitter_send_stop();
+}
+
+// Ontvang een IR-frame met berichttype
+uint8_t ir_receive_frame(uint8_t *frame_id,
+                         uint16_t *value1,
+                         uint16_t *value2)
+{
+    return ir_receiver_receive_frame(frame_id,
+                                     value1,
+                                     value2);
+}
+

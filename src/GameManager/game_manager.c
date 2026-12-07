@@ -19,7 +19,7 @@
 static GameState game;
 static uint8_t touch_was_pressed = 0;
 static uint8_t loaded_gameover_screen = 0;
-
+static uint8_t loaded_pause_screen = 0U;
 GameScreen current_screen = MENU;
 
 static uint16_t meteor_seed = 0;
@@ -44,7 +44,6 @@ static uint16_t last_meteor_frame = METEOR_NO_FRAME;
 // Laatst getekende explosieframe
 static uint8_t last_explosion_frame = EXPLOSION_NO_FRAME;
 
-
 void game_manager_init(void)
 {
     /*
@@ -65,7 +64,6 @@ void game_manager_init(void)
     display_draw_menu();
 }
 
-
 // Herstel de achtergrond op een meteorietpositie
 static void clear_meteor_position(int x, int y)
 {
@@ -73,10 +71,8 @@ static void clear_meteor_position(int x, int y)
         x - METEOR_RADIUS,
         y - METEOR_RADIUS,
         METEOR_RADIUS * 2 + 1,
-        METEOR_RADIUS * 2 + 1
-    );
+        METEOR_RADIUS * 2 + 1);
 }
-
 
 // Reset de tekenstatus van alle meteorieten
 static void reset_meteor_status(void)
@@ -379,6 +375,83 @@ static void update_meteor(void)
     }
 }
 
+static void redraw_active_meteors(void)
+{
+    uint32_t seconds;
+    uint16_t milliseconds;
+    game_timer_get_time(&seconds, &milliseconds);
+
+    for (uint16_t i = 0; i < meteor_get_count(); i++)
+    {
+        const MeteorEvent *meteor = meteor_get_event(i);
+        MeteorState state = meteor_get_state(meteor, seconds, milliseconds);
+
+        if (state == METEOR_WARNING)
+        {
+            lcd_draw_meteor_warning(meteor->x, meteor->y);
+        }
+        else if (state == METEOR_FALLING)
+        {
+            int x, y;
+            uint16_t frame = (milliseconds / METEOR_FRAME_INTERVAL_MS) * METEOR_FRAME_INTERVAL_MS;
+            meteor_get_falling_position(meteor, frame, &x, &y);
+            lcd_draw_meteor(x, y);
+        }
+        else if (state == METEOR_IMPACT)
+        {
+            uint8_t frame = milliseconds < EXPLOSION_GROW_MS ? 0 :
+                            milliseconds < EXPLOSION_FADE_MS ? 1 : 2;
+            lcd_draw_meteor_explosion(meteor->x, meteor->y, frame);
+        }
+    }
+}
+
+void game_manager_receive_pause(void)
+{
+    if (current_screen != PLAYING)
+    {
+        return;
+    }
+
+    game_timer_stop();
+    current_screen = PAUSED;
+    loaded_pause_screen = 0U;
+    touch_was_pressed = 1U;
+}
+
+void game_manager_receive_resume(void)
+{
+    if (current_screen != PAUSED)
+    {
+        return;
+    }
+
+    loaded_pause_screen = 0U;
+    current_screen = PLAYING;
+    touch_was_pressed = 1U;
+    lcd_draw_background(game.player1_lives, game.player2_lives);
+    display_reset();
+    redraw_active_meteors();
+    display_draw_player(&game);
+    lcd_draw_clock();
+    game_timer_resume();
+}
+
+void game_manager_receive_stop(void)
+{
+    if (current_screen != PAUSED && current_screen != PLAYING)
+    {
+        return;
+    }
+
+    loaded_pause_screen = 0U;
+    current_screen = MENU;
+    touch_was_pressed = 1U;
+    game_timer_stop();
+    game_init(&game);
+    display_reset();
+    display_draw_menu();
+}
 
 // Ontvang de meteorietseed van de andere Arduino
 void game_manager_receive_seed(uint16_t seed)
@@ -397,7 +470,11 @@ void game_manager_receive_seed(uint16_t seed)
     next_warning_index = 0;
 
     current_screen = PLAYING;
-    lcd_draw_background(game.player1_lives, game.player2_lives);
+
+    lcd_draw_background(
+        game.player1_lives,
+        game.player2_lives);
+
     game_timer_start();
 }
 
@@ -464,46 +541,43 @@ void game_manager_update(uint32_t opponent_x,
                         connect_pressed = 1;
                         break;
 
-                    case MENU_PLUNDER:
-                        debug_send_string(
-                            "PLUNDER geselecteerd\r\n"
-                        );
-                        break;
+                case MENU_PLUNDER:
+                    debug_send_string(
+                        "PLUNDER geselecteerd\r\n");
+                    break;
 
-                    case MENU_SURVIVAL:
-                        debug_send_string(
-                            "SURVIVAL geselecteerd\r\n"
-                        );
+                case MENU_SURVIVAL:
+                    debug_send_string(
+                        "SURVIVAL geselecteerd\r\n");
 
-                        // Voorkom een ongeldige seed
-                        if (meteor_seed == 0)
-                        {
-                            meteor_seed = 1;
-                        }
+                    // Voorkom een ongeldige seed
+                    if (meteor_seed == 0)
+                    {
+                        meteor_seed = 1;
+                    }
 
-                        // Verstuur de seed naar de andere Arduino
-                        ir_send_seed(meteor_seed);
+                    // Verstuur de seed naar de andere Arduino
+                    ir_send_seed(meteor_seed);
 
-                        debug_send_string("Seed verstuurd: ");
-                        debug_send_number(meteor_seed);
-                        debug_send_string("\r\n");
+                    debug_send_string("Seed verstuurd: ");
+                    debug_send_number(meteor_seed);
+                    debug_send_string("\r\n");
 
-                        // Genereer de meteorietplanning
-                        meteor_generate_planning(meteor_seed);
+                    // Genereer de meteorietplanning
+                    meteor_generate_planning(meteor_seed);
 
-                        // Reset de meteorietstatus
-                        reset_meteor_status();
+                    // Reset de meteorietstatus
+                    reset_meteor_status();
 
-                        current_screen = PLAYING;
+                    current_screen = PLAYING;
 
-                        lcd_draw_background(
-                            game.player1_lives,
-                            game.player2_lives
-                        );
+                    lcd_draw_background(
+                        game.player1_lives,
+                        game.player2_lives);
 
-                        game_timer_start();
+                    game_timer_start();
 
-                        break;
+                    break;
 
                     case MENU_HIGHSCORE:
                         debug_send_string(
@@ -533,10 +607,31 @@ void game_manager_update(uint32_t opponent_x,
     // PLAYING
     if (current_screen == PLAYING)
     {
-        loaded_gameover_screen = 0;
+        loaded_gameover_screen = 0U;
 
-        // Reset touchscreenstatus wanneer je het menu verlaat
-        touch_was_pressed = 0;
+        // Controleren of de pauzeknop wordt ingedrukt
+        if (touch_read_lcd(&touch_x, &touch_y))
+        {
+            if (!touch_was_pressed)
+            {
+                touch_was_pressed = 1U;
+
+                if ((touch_x >= 220U) && (touch_x < 248U) &&
+                    (touch_y >= 2U) && (touch_y < 23U))
+                {
+                    game_manager_receive_pause();
+                    ir_send_pause();
+
+                    debug_send_string("PAUZE geselecteerd\r\n");
+
+                    return;
+                }
+            }
+        }
+        else
+        {
+            touch_was_pressed = 0U;
+        }
 
         ControllerInput input;
 
@@ -547,8 +642,7 @@ void game_manager_update(uint32_t opponent_x,
                 &input,
                 opponent_x,
                 opponent_y,
-                player
-            );
+                player);
         }
 
         lcd_draw_clock();
@@ -561,6 +655,53 @@ void game_manager_update(uint32_t opponent_x,
         {
             display_draw_player(&game);
         }
+    }
+
+    // PAUSED
+    if (current_screen == PAUSED)
+    {
+        if (!loaded_pause_screen)
+        {
+            loaded_pause_screen = 1U;
+
+            game_timer_stop();
+            display_draw_pause_screen();
+        }
+
+        if (touch_read_lcd(&touch_x, &touch_y))
+        {
+            if (!touch_was_pressed)
+            {
+                touch_was_pressed = 1U;
+
+                PauseAction action =
+                    display_pause_handle_touch(touch_x, touch_y);
+
+                switch (action)
+                {
+                case PAUSE_RESUME:
+                    debug_send_string("HERVATTEN geselecteerd\r\n");
+                    ir_send_resume();
+                    game_manager_receive_resume();
+                    break;
+
+                case PAUSE_MENU:
+                    debug_send_string("HOOFDMENU geselecteerd\r\n");
+                    ir_send_stop();
+                    game_manager_receive_stop();
+                    break;
+
+                default:
+                    break;
+                }
+            }
+        }
+        else
+        {
+            touch_was_pressed = 0U;
+        }
+
+        return;
     }
 
     // GAMEOVER
@@ -616,22 +757,21 @@ void game_manager_update(uint32_t opponent_x,
                         game_timer_start();
                         break;
 
-                    case GAMEOVER_MENU:
-                        debug_send_string(
-                            "MENU geselecteerd\r\n"
-                        );
+                case GAMEOVER_MENU:
+                    debug_send_string(
+                        "MENU geselecteerd\r\n");
 
-                        current_screen = MENU;
+                    current_screen = MENU;
 
-                        game_init(&game);
+                    game_init(&game);
 
                         display_draw_menu();
                         shown_status = CONNECTION_NOT_CONNECTED;
 
-                        break;
+                    break;
 
-                    default:
-                        break;
+                default:
+                    break;
                 }
             }
         }
