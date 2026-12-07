@@ -46,13 +46,39 @@
 
 #define BALL_RADIUS 6
 #define BALL_STEP 2
+
 #define JOY_CENTER_X 128
 #define JOY_CENTER_Y 139
 #define DEAD_ZONE 15
 #define TWI_TIMEOUT 60000UL
 
+#define METEOR_RADIUS              20
+#define METEOR_WARNING_TIME         2
+
+#define METEOR_MIN_INTERVAL         3
+#define METEOR_MAX_INTERVAL         8
+
+#define METEOR_MIN_GROUP_SIZE       1
+#define METEOR_MAX_GROUP_SIZE      10
+#define METEOR_MAX_COUNT           METEOR_MAX_GROUP_SIZE
+
+#define METEOR_DIFFICULTY_INTERVAL 60
+#define METEOR_DIFFICULTY_LEVELS   10
+
+#define METEOR_MIN_DISTANCE (METEOR_RADIUS * 2)
+#define METEOR_POSITION_ATTEMPTS 100
+
+#define SURVIVAL_DURATION_SECONDS 600
 #define PLAYER_SELF 0
 #define PLAYER_OPPONENT 1
+
+#define METEOR_FRAME_INTERVAL_MS 100
+#define METEOR_NO_FRAME UINT16_MAX
+
+#define EXPLOSION_START_MS       500
+#define EXPLOSION_GROW_MS        650
+#define EXPLOSION_FADE_MS        850
+#define EXPLOSION_NO_FRAME       UINT8_MAX
 
 extern uint16_t opponent_x;
 extern uint16_t opponent_y;

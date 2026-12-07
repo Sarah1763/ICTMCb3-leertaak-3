@@ -107,30 +107,54 @@ void game_update_player(GameState *game, const ControllerInput *input,
     }
 }
 
-void game_live_down(GameState *game, int8_t player){
+void game_live_down(GameState *game, int8_t player)
+{
+    // Voorkom schade wanneer het spel afgelopen is
+    if (current_screen != PLAYING)
+    {
+        return;
+    }
 
-    // Als speler 0 geraakt is, leven down in GameState en dit tekenen in het scherm
-    if(player == PLAYER_SELF){
-        if(game->player1_lives > 1){
+    // Verwerk schade aan speler 1
+    if (player == PLAYER_SELF)
+    {
+        if (game->player1_lives > 0)
+        {
             game->player1_lives--;
-            lcd_draw_lives(game->player1_lives, game->player2_lives);
+
+            lcd_draw_lives(
+                game->player1_lives,
+                game->player2_lives);
         }
-        // Als speler geen levens meer heeft, timer stoppen, winnaar bepalen en gameover scherm tonen
-        else {
+
+        if (game->player1_lives == 0)
+        {
             game_timer_stop();
+
             game->winner = PLAYER_OPPONENT;
+
             current_screen = GAMEOVER;
         }
     }
-    // Zelfde principe als hierboven maar dan voor de andere speler
-    else {
-        if(game->player2_lives > 1){
+
+    // Verwerk schade aan speler 2
+    else
+    {
+        if (game->player2_lives > 0)
+        {
             game->player2_lives--;
-            lcd_draw_lives(game->player1_lives, game->player2_lives);
+
+            lcd_draw_lives(
+                game->player1_lives,
+                game->player2_lives);
         }
-        else {
+
+        if (game->player2_lives == 0)
+        {
             game_timer_stop();
+
             game->winner = PLAYER_SELF;
+
             current_screen = GAMEOVER;
         }
     }
