@@ -25,6 +25,10 @@ static volatile uint8_t  received_seed_new = 0;
 
 static volatile uint16_t frames_ok = 0, frames_bad = 0; // voor stap 10
 
+// Verbonden = de laatste halve seconde een goed bericht ontvangen
+#define IR_CONNECTED_TIMEOUT_MS 500
+static volatile uint16_t ms_since_valid_frame = IR_CONNECTED_TIMEOUT_MS;
+
 // Alle bits boven het controlegetal in groepjes van 4, met
 // exclusieve of gecombineerd. Uitkomst: 0 t/m 15.
 static uint8_t calculate_checksum(uint32_t frame)
@@ -96,7 +100,7 @@ void ir_frame_received(uint32_t frame)
         uint8_t type = (frame >> IR_TYPE_SHIFT) & IR_TYPE_MASK;
 
         frames_ok++;
-
+        ms_since_valid_frame = 0;
         if (type == IR_TYPE_STATE)
         {
             other_state.x = (frame >> IR_X_SHIFT) & IR_X_MASK;
@@ -134,6 +138,10 @@ void ir_frame_received(uint32_t frame)
 // Elke milliseconde vanuit de Timer2-interrupt in game_timer.c.
 void ir_tick_1ms(void)
 {
+    if (ms_since_valid_frame < IR_CONNECTED_TIMEOUT_MS)
+    {
+        ms_since_valid_frame++;
+    }
     if (is_host && !ir_transmitter_is_busy())
     {
         ms_without_reply++;
@@ -225,4 +233,16 @@ void ir_end_game(void)
         in_game = 0;
         seed_pending = 0;
     }
+}
+
+uint8_t ir_is_connected(void)
+{
+    uint8_t result;
+
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        result = ms_since_valid_frame < IR_CONNECTED_TIMEOUT_MS;
+    }
+
+    return result;
 }

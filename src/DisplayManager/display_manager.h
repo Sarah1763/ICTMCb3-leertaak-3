@@ -26,6 +26,14 @@ typedef enum
     GAMEOVER_MENU
 } GameoverAction;
 
+typedef enum
+{
+    CONNECTION_NOT_CONNECTED,
+    CONNECTION_SEARCHING,
+    CONNECTION_CONNECTED
+} ConnectionStatus;
+
+void display_draw_connection_status(ConnectionStatus status);
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y);
 GameoverAction display_game_over_handle_touch(uint16_t x, uint16_t y);
 

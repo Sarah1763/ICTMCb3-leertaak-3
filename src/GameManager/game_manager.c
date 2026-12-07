@@ -12,6 +12,7 @@
 #include "../config.h"
 #include <stdint.h>
 #include "../DisplayManager/lcd.h"
+#include "../InputHandler/touch.h"
 
 #include <stddef.h>
 
@@ -22,6 +23,10 @@ static uint8_t loaded_gameover_screen = 0;
 GameScreen current_screen = MENU;
 
 static uint16_t meteor_seed = 0;
+
+// Verbindingsstatus linksboven in het menu
+static ConnectionStatus shown_status = CONNECTION_NOT_CONNECTED;
+static uint8_t connect_pressed = 0;
 
 // Index van de eerstvolgende onverwerkte meteoriet
 static uint16_t current_meteor_index = 0;
@@ -415,6 +420,23 @@ void game_manager_update(uint32_t opponent_x,
         meteor_seed++;
 
         loaded_gameover_screen = 0;
+        // Verbindingsstatus bijwerken, alleen als hij verandert
+        ConnectionStatus status = CONNECTION_NOT_CONNECTED;
+
+        if (ir_is_connected())
+        {
+            status = CONNECTION_CONNECTED;
+        }
+        else if (connect_pressed)
+        {
+            status = CONNECTION_SEARCHING;
+        }
+
+        if (status != shown_status)
+        {
+            shown_status = status;
+            display_draw_connection_status(status);
+        }
 
         if (touch_read_lcd(&touch_x, &touch_y))
         {
@@ -431,9 +453,8 @@ void game_manager_update(uint32_t opponent_x,
                 switch (action)
                 {
                     case MENU_CONNECT:
-                        debug_send_string(
-                            "CONNECT geselecteerd\r\n"
-                        );
+                        ir_become_host();
+                        connect_pressed = 1;
                         break;
 
                     case MENU_PLUNDER:
@@ -543,6 +564,7 @@ void game_manager_update(uint32_t opponent_x,
             loaded_gameover_screen = 1;
             ir_end_game();
             display_draw_game_over_screen(&game);
+            shown_status = CONNECTION_NOT_CONNECTED;
         }
 
         if (touch_read_lcd(&touch_x, &touch_y))
@@ -591,6 +613,7 @@ void game_manager_update(uint32_t opponent_x,
                         game_init(&game);
 
                         display_draw_menu();
+                        shown_status = CONNECTION_NOT_CONNECTED;
 
                         break;
 

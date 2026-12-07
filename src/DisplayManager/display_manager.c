@@ -27,8 +27,7 @@ void display_draw_menu(void)
     lcd_fill_screen(BLACK);
 
     // Verbindingssignaal (linksbovenin)
-    lcd_draw_string(10, 10, "O NIET VERBONDEN", WHITE, BLACK, 1);
-
+    display_draw_connection_status(CONNECTION_NOT_CONNECTED);
     // Titel
     lcd_draw_string(50, 60, "METEOR MAYHEM", RED, BLACK, 3);
 
@@ -51,6 +50,25 @@ void display_draw_menu(void)
     // Knop voor volume
     lcd_draw_rect(280, 10, 32, 32, WHITE);
     draw_speaker(280, 13, WHITE);
+}
+
+// Alle teksten zijn 16 tekens, zodat de nieuwe de oude helemaal bedekt.
+void display_draw_connection_status(ConnectionStatus status)
+{
+    switch (status)
+    {
+        case CONNECTION_CONNECTED:
+            lcd_draw_string(10, 10, "O VERBONDEN     ", GREEN, BLACK, 1);
+            break;
+
+        case CONNECTION_SEARCHING:
+            lcd_draw_string(10, 10, "O ZOEKEN...     ", YELLOW, BLACK, 1);
+            break;
+
+        default:
+            lcd_draw_string(10, 10, "O NIET VERBONDEN", WHITE, BLACK, 1);
+            break;
+    }
 }
 
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)

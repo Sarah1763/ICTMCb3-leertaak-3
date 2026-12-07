@@ -142,7 +142,7 @@ void game_live_down(GameState *game, int8_t player)
     // Verwerk schade aan speler 2
     else
     {
-        game->player1_lives = 0;
+
         if (game->player2_lives > 0)
         {
             game->player2_lives--;

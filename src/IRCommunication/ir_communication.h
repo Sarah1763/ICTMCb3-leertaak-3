@@ -32,4 +32,6 @@ uint8_t ir_get_seed(uint16_t *seed);
 
 void ir_end_game(void);
 
+uint8_t ir_is_connected(void);
+
 #endif
