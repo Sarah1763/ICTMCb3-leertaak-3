@@ -155,6 +155,7 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
                 {
                     case MENU_CONNECT:
                         debug_send_string("CONNECT geselecteerd\r\n");
+                        ir_become_host();
                         break;
 
                     case MENU_PLUNDER:
@@ -162,6 +163,7 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
                         break;
 
                     case MENU_SURVIVAL:
+                        // ir_send_seed(meteor_seed);
                         debug_send_string("SURVIVAL geselecteerd\r\n");
 
                         // Voorkom een ongeldige seed

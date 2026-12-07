@@ -3,12 +3,15 @@
 
 void multiplayer_init(void) {}
 
-void multiplayer_update(const GameState *g)
+void multiplayer_update(GameState *g)
 {
-    static uint8_t count = 0;
-    if (++count >= 3)
+    uint16_t x, y;
+
+    ir_set_my_position((uint16_t)g->player_x, (uint16_t)g->player_y);
+
+    if (ir_get_other_position(&x, &y))
     {
-        // ir_send_position((uint16_t)g->player_x, (uint16_t)g->player_y);
-        count = 0;
+        g->player2_x = x;
+        g->player2_y = y;
     }
 }
