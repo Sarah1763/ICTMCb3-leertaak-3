@@ -36,4 +36,10 @@ uint8_t ir_is_connected(void);
 
 uint8_t ir_is_host(void);
 
+void ir_send_pause(void);
+
+void ir_send_resume(void);
+
+void ir_send_stop(void);
+
 #endif
