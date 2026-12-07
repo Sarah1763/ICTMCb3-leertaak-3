@@ -163,7 +163,6 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
                         break;
 
                     case MENU_SURVIVAL:
-                        // ir_send_seed(meteor_seed);
                         debug_send_string("SURVIVAL geselecteerd\r\n");
 
                         // Voorkom een ongeldige seed
@@ -173,7 +172,7 @@ void game_manager_update(uint32_t opponent_x, uint32_t opponent_y,
                         }
 
                         // Verstuur de seed naar de andere Arduino
-                        ir_send_seed(meteor_seed);
+                        // ir_send_seed(meteor_seed);
 
                         debug_send_string("Seed verstuurd: ");
                         debug_send_number(meteor_seed);
