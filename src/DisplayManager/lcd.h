@@ -15,4 +15,9 @@ void write_color(uint16_t c);
 void lcd_draw_background(int8_t player1_lives, int8_t player2_lives);
 void draw_trophy(int x, int y, uint16_t color);
 void draw_speaker(int x, int y, uint16_t color);
+void lcd_draw_pause_button(void);
+void lcd_draw_lives(int8_t player1_lives, int8_t player2_lives);
+void lcd_draw_clock(void);
+void lcd_draw_clock_game_over(void);
+
 #endif

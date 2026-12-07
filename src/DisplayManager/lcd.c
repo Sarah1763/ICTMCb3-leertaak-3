@@ -6,6 +6,7 @@
 #include "../config.h"
 
 #include <stddef.h>
+#include <stdio.h>
 #include <util/delay.h>
 #include <util/atomic.h>
 
@@ -33,7 +34,7 @@
 // Bits voor MEMORY_ACCESS_CONTROL: kolomvolgorde spiegelen en BGR als
 // kleurvolgorde. Zodat het beeld in landscape goed om en de kleuren kloppen
 
-#define MADCTL_MV  0x20
+#define MADCTL_MV 0x20
 #define MADCTL_BGR 0x08
 
 // Wachttijden zodat de controller klaar is voor het volgende commando.
@@ -54,13 +55,11 @@ static const uint8_t DISPLAY_FUNCTION_SETTINGS[] = {0x08, 0x82, 0x27};
  */
 static const uint8_t POSITIVE_GAMMA[] = {
     0x0F, 0x31, 0x2B, 0x0C, 0x0E, 0x08, 0x4E, 0xF1,
-    0x37, 0x07, 0x10, 0x03, 0x0E, 0x09, 0x00
-};
+    0x37, 0x07, 0x10, 0x03, 0x0E, 0x09, 0x00};
 
 static const uint8_t NEGATIVE_GAMMA[] = {
     0x00, 0x0E, 0x14, 0x03, 0x11, 0x07, 0x31, 0xC1,
-    0x48, 0x08, 0x0F, 0x0C, 0x31, 0x36, 0x0F
-};
+    0x48, 0x08, 0x0F, 0x0C, 0x31, 0x36, 0x0F};
 
 static void select_lcd(void)
 {
@@ -213,19 +212,16 @@ void lcd_draw_ball(int x, int y, uint16_t color)
 static void player_line(int x, int y, int start, int end,
                         int dy, uint16_t color, uint8_t direction)
 {
-   
+
     const int cos_values[8] = {100, 71, 0, -71, -100, -71, 0, 71};
     const int sin_values[8] = {0, 71, 100, 71, 0, -71, -100, -71};
 
     for (int dx = start; dx <= end; dx++)
     {
-        int rx = dx * cos_values[direction]
-               - dy * sin_values[direction];
+        int rx = dx * cos_values[direction] - dy * sin_values[direction];
 
-        int ry = dx * sin_values[direction]
-               + dy * cos_values[direction];
+        int ry = dx * sin_values[direction] + dy * cos_values[direction];
 
-        
         rx = (rx >= 0) ? (rx + 50) / 100 : (rx - 50) / 100;
         ry = (ry >= 0) ? (ry + 50) / 100 : (ry - 50) / 100;
 
@@ -238,21 +234,20 @@ static void player_diagonal(int x, int y, uint16_t color,
                             uint8_t direction)
 {
     const char sprite[13][14] =
-{
-    "....OOOOO....",
-    "..OORROSSOO..",
-    ".OORLRRSSSOO.",
-    "OORRLLLRSSSO.",
-    "ORRRRLLRRSSO.",
-    "ORRRRRLRRRSHO",
-    "OORRRRRRRLHHO",
-    "OSSRRRRRLOHHO",
-    "OSSSRRRLOOO..",
-    "OOSSSRLOO....",
-    ".OOSSSHO.....",
-    "..OOOHHO.....",
-    ".....OO......"
-};
+        {
+            "....OOOOO....",
+            "..OORROSSOO..",
+            ".OORLRRSSSOO.",
+            "OORRLLLRSSSO.",
+            "ORRRRLLRRSSO.",
+            "ORRRRRLRRRSHO",
+            "OORRRRRRRLHHO",
+            "OSSRRRRRLOHHO",
+            "OSSSRRRLOOO..",
+            "OOSSSRLOO....",
+            ".OOSSSHO.....",
+            "..OOOHHO.....",
+            ".....OO......"};
 
     for (int row = 0; row < 13; row++)
     {
@@ -268,20 +263,20 @@ static void player_diagonal(int x, int y, uint16_t color,
 
             switch (direction)
             {
-                case PLAYER_DOWN_LEFT:
-                    sx = row;
-                    sy = 12 - col;
-                    break;
+            case PLAYER_DOWN_LEFT:
+                sx = row;
+                sy = 12 - col;
+                break;
 
-                case PLAYER_UP_LEFT:
-                    sx = 12 - col;
-                    sy = 12 - row;
-                    break;
+            case PLAYER_UP_LEFT:
+                sx = 12 - col;
+                sy = 12 - row;
+                break;
 
-                case PLAYER_UP_RIGHT:
-                    sx = 12 - row;
-                    sy = col;
-                    break;
+            case PLAYER_UP_RIGHT:
+                sx = 12 - row;
+                sy = col;
+                break;
             }
 
             pixel = sprite[sy][sx];
@@ -296,11 +291,21 @@ static void player_diagonal(int x, int y, uint16_t color,
 
             switch (pixel)
             {
-                case 'O': pixel_color = PLAYER_OUTLINE; break;
-                case 'S': pixel_color = shadow; break;
-                case 'H': pixel_color = PLAYER_SKIN; break;
-                case 'L': pixel_color = highlight; break;
-                default:  pixel_color = color; break;
+            case 'O':
+                pixel_color = PLAYER_OUTLINE;
+                break;
+            case 'S':
+                pixel_color = shadow;
+                break;
+            case 'H':
+                pixel_color = PLAYER_SKIN;
+                break;
+            case 'L':
+                pixel_color = highlight;
+                break;
+            default:
+                pixel_color = color;
+                break;
             }
 
             col++;
@@ -312,20 +317,20 @@ static void player_diagonal(int x, int y, uint16_t color,
 
                 switch (direction)
                 {
-                    case PLAYER_DOWN_LEFT:
-                        sx = row;
-                        sy = 12 - col;
-                        break;
+                case PLAYER_DOWN_LEFT:
+                    sx = row;
+                    sy = 12 - col;
+                    break;
 
-                    case PLAYER_UP_LEFT:
-                        sx = 12 - col;
-                        sy = 12 - row;
-                        break;
+                case PLAYER_UP_LEFT:
+                    sx = 12 - col;
+                    sy = 12 - row;
+                    break;
 
-                    case PLAYER_UP_RIGHT:
-                        sx = 12 - row;
-                        sy = col;
-                        break;
+                case PLAYER_UP_RIGHT:
+                    sx = 12 - row;
+                    sy = col;
+                    break;
                 }
 
                 if (sprite[sy][sx] != pixel)
@@ -337,7 +342,7 @@ static void player_diagonal(int x, int y, uint16_t color,
             }
 
             draw_horizontal_line(x + start - 6, x + col - 1 - 6,
-                  y + row - 6, pixel_color);
+                                 y + row - 6, pixel_color);
         }
     }
 }
@@ -472,8 +477,7 @@ void lcd_draw_char(int x, int y, char c, uint16_t color, uint16_t bg, uint8_t sc
                         x + col * scale + dx,
                         x + col * scale + dx,
                         y + row * scale + dy,
-                        pixel_color
-                    );
+                        pixel_color);
                 }
             }
         }
@@ -516,11 +520,15 @@ void lcd_fill_rect(int x, int y, int width, int height, uint16_t color)
     int x2 = x + width - 1;
     int y2 = y + height - 1;
 
-    if (x < 0) x = 0;
-    if (y < 0) y = 0;
+    if (x < 0)
+        x = 0;
+    if (y < 0)
+        y = 0;
 
-    if (x2 >= LCD_WIDTH) x2 = LCD_WIDTH - 1;
-    if (y2 >= LCD_HEIGHT) y2 = LCD_HEIGHT - 1;
+    if (x2 >= LCD_WIDTH)
+        x2 = LCD_WIDTH - 1;
+    if (y2 >= LCD_HEIGHT)
+        y2 = LCD_HEIGHT - 1;
 
     if (x > x2 || y > y2)
         return;
@@ -561,9 +569,9 @@ void draw_speaker(int x, int y, uint16_t color)
     draw_horizontal_line(x + 9, x + 12, y + 16, color);
     draw_horizontal_line(x + 11, x + 12, y + 17, color);
 
-    draw_horizontal_line(x + 15, x + 16, y + 7,  color);
-    draw_horizontal_line(x + 17, x + 18, y + 8,  color);
-    draw_horizontal_line(x + 18, x + 19, y + 9,  color);
+    draw_horizontal_line(x + 15, x + 16, y + 7, color);
+    draw_horizontal_line(x + 17, x + 18, y + 8, color);
+    draw_horizontal_line(x + 18, x + 19, y + 9, color);
     draw_horizontal_line(x + 19, x + 20, y + 10, color);
     draw_horizontal_line(x + 19, x + 20, y + 11, color);
     draw_horizontal_line(x + 20, x + 21, y + 12, color);
@@ -574,13 +582,13 @@ void draw_speaker(int x, int y, uint16_t color)
     draw_horizontal_line(x + 17, x + 18, y + 17, color);
     draw_horizontal_line(x + 15, x + 16, y + 18, color);
 
-    draw_horizontal_line(x + 20, x + 21, y + 3,  color);
-    draw_horizontal_line(x + 22, x + 23, y + 4,  color);
-    draw_horizontal_line(x + 23, x + 24, y + 5,  color);
-    draw_horizontal_line(x + 24, x + 25, y + 6,  color);
-    draw_horizontal_line(x + 25, x + 26, y + 7,  color);
-    draw_horizontal_line(x + 26, x + 27, y + 8,  color);
-    draw_horizontal_line(x + 26, x + 27, y + 9,  color);
+    draw_horizontal_line(x + 20, x + 21, y + 3, color);
+    draw_horizontal_line(x + 22, x + 23, y + 4, color);
+    draw_horizontal_line(x + 23, x + 24, y + 5, color);
+    draw_horizontal_line(x + 24, x + 25, y + 6, color);
+    draw_horizontal_line(x + 25, x + 26, y + 7, color);
+    draw_horizontal_line(x + 26, x + 27, y + 8, color);
+    draw_horizontal_line(x + 26, x + 27, y + 9, color);
     draw_horizontal_line(x + 27, x + 28, y + 10, color);
     draw_horizontal_line(x + 27, x + 28, y + 11, color);
     draw_horizontal_line(x + 27, x + 28, y + 12, color);
@@ -597,21 +605,21 @@ void draw_speaker(int x, int y, uint16_t color)
 
 void draw_heart(int x, int y, uint16_t color)
 {
-    draw_horizontal_line(x + 2,  x + 5,  y,      color);
-    draw_horizontal_line(x + 9, x + 12, y,      color);
+    draw_horizontal_line(x + 2, x + 5, y, color);
+    draw_horizontal_line(x + 9, x + 12, y, color);
 
-    draw_horizontal_line(x + 1,  x + 6,  y + 1,  color);
-    draw_horizontal_line(x + 8,  x + 13, y + 1,  color);
+    draw_horizontal_line(x + 1, x + 6, y + 1, color);
+    draw_horizontal_line(x + 8, x + 13, y + 1, color);
 
-    draw_horizontal_line(x,      x + 14, y + 2,  color);
-    draw_horizontal_line(x,      x + 14, y + 3,  color);
-    draw_horizontal_line(x + 1,  x + 13, y + 4,  color);
-    draw_horizontal_line(x + 2,  x + 12, y + 5,  color);
-    draw_horizontal_line(x + 3,  x + 11, y + 6,  color);
-    draw_horizontal_line(x + 4,  x + 10, y + 7,  color);
-    draw_horizontal_line(x + 5,  x + 9,  y + 8,  color);
-    draw_horizontal_line(x + 6,  x + 8,  y + 9,  color);
-    draw_horizontal_line(x + 7,  x + 7,  y + 10, color);
+    draw_horizontal_line(x, x + 14, y + 2, color);
+    draw_horizontal_line(x, x + 14, y + 3, color);
+    draw_horizontal_line(x + 1, x + 13, y + 4, color);
+    draw_horizontal_line(x + 2, x + 12, y + 5, color);
+    draw_horizontal_line(x + 3, x + 11, y + 6, color);
+    draw_horizontal_line(x + 4, x + 10, y + 7, color);
+    draw_horizontal_line(x + 5, x + 9, y + 8, color);
+    draw_horizontal_line(x + 6, x + 8, y + 9, color);
+    draw_horizontal_line(x + 7, x + 7, y + 10, color);
 }
 
 // Het aantal resterende levens van de speler in de HUD tekenen
@@ -631,11 +639,14 @@ void lcd_draw_lives(int8_t player1_lives, int8_t player2_lives)
         draw_heart(start_x_p1 + i * spacing, start_y, RED);
     }
 
-    // Levens tekenen speler 2 
+    // Levens tekenen speler 2
     for (int i = 0; i < player2_lives; i++)
     {
         draw_heart(start_x_p2 + i * spacing, start_y, BLUE);
     }
+
+    // Pauzeknop opnieuw tekenen
+    lcd_draw_pause_button();
 }
 
 void lcd_draw_hud(int8_t player1_lives, int8_t player2_lives)
@@ -708,6 +719,17 @@ void lcd_draw_clock_game_over(void)
     char display_buffer[12];
     sprintf(display_buffer, "TIJD: %s", buffer);
     lcd_draw_string(90, 90, display_buffer, WHITE, BLACK, 2);
+}
+
+/**
+ * @brief Tekent de pauzeknop in de HUD.
+ */
+void lcd_draw_pause_button(void)
+{
+    lcd_draw_rect(220, 2, 28, 21, YELLOW);
+
+    lcd_fill_rect(228, 7, 4, 11, YELLOW);
+    lcd_fill_rect(236, 7, 4, 11, YELLOW);
 }
 
 void lcd_draw_background(int8_t player1_lives, int8_t player2_lives)

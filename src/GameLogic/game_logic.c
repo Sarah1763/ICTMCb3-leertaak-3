@@ -1,5 +1,7 @@
 #include "game_logic.h"
 #include "../GameManager/game_manager.h"
+#include "../DisplayManager/lcd.h"
+#include "../DisplayManager/game_timer.h"
 #include "../config.h"
 #include <stdint.h>
 
