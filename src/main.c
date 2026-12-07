@@ -32,6 +32,28 @@ int main(void)
         {
             game_manager_receive_seed(seed);
         }
+
+        // Pauze, hervatten of stoppen van de andere console
+        switch (ir_get_command())
+        {
+            case IR_CMD_PAUSE:
+                debug_send_string("PAUZE ontvangen\r\n");
+                game_manager_receive_pause();
+                break;
+
+            case IR_CMD_RESUME:
+                debug_send_string("HERVATTEN ontvangen\r\n");
+                game_manager_receive_resume();
+                break;
+
+            case IR_CMD_STOP:
+                debug_send_string("STOP ontvangen\r\n");
+                game_manager_receive_stop();
+                break;
+
+            default:
+                break;
+        }
     }
 
     return 0;

@@ -131,19 +131,3 @@ ISR(TIMER1_COMPB_vect)
             break;
     }
 }
-
-
-void ir_transmitter_send_pause(void)
-{
-    ir_transmitter_send_frame(IR_FRAME_PAUSE, 0, 0);
-}
-
-void ir_transmitter_send_resume(void)
-{
-    ir_transmitter_send_frame(IR_FRAME_RESUME, 0, 0);
-}
-
-void ir_transmitter_send_stop(void)
-{
-    ir_transmitter_send_frame(IR_FRAME_STOP, 0, 0);
-}

@@ -41,7 +41,14 @@
 #define IR_TYPE_MASK           0x3     // 2 enen
 #define IR_TYPE_STATE          0       // speltoestand (bijna altijd)
 #define IR_TYPE_START          1       // startbericht met seed
-                                       // 2 en 3: vrij voor later
+#define IR_TYPE_COMMAND 2   // pauze / hervatten / stoppen
+
+// Controle door de compiler: past het nieuwe type in het frame?
+_Static_assert(IR_TYPE_COMMAND != IR_TYPE_STATE &&
+               IR_TYPE_COMMAND != IR_TYPE_START,
+               "IR_TYPE_COMMAND moet een ander nummer hebben dan STATE en START");
+_Static_assert(IR_TYPE_COMMAND <= IR_TYPE_MASK,
+               "IR_TYPE_COMMAND past niet in het typeveld: IR_TYPE_MASK is te klein");
 
 // Speltoestand (IR_TYPE_STATE)
 #define IR_X_SHIFT             21      // bit 29-21: x

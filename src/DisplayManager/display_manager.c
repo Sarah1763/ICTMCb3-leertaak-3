@@ -18,9 +18,9 @@ static int old_x2 = NO_POSITION, old_y2 = NO_POSITION;
 static uint8_t player1_direction = PLAYER_RIGHT;
 static uint8_t player2_direction = PLAYER_LEFT;
 
-void display_init(void) 
-{ 
-    lcd_init(); 
+void display_init(void)
+{
+    lcd_init();
 }
 
 void display_draw_menu(void)

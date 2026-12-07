@@ -42,4 +42,14 @@ void ir_send_resume(void);
 
 void ir_send_stop(void);
 
+enum
+{
+    IR_CMD_NONE = 0,
+    IR_CMD_PAUSE,
+    IR_CMD_RESUME,
+    IR_CMD_STOP
+};
+
+uint8_t ir_get_command(void);
+
 #endif

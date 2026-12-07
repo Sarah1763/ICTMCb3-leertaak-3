@@ -448,9 +448,11 @@ void game_manager_receive_stop(void)
     current_screen = MENU;
     touch_was_pressed = 1U;
     game_timer_stop();
+    ir_end_game();      // anders negeert de andere console de volgende seed
     game_init(&game);
     display_reset();
     display_draw_menu();
+    shown_status = CONNECTION_NOT_CONNECTED;
 }
 
 // Ontvang de meteorietseed van de andere Arduino
@@ -616,8 +618,15 @@ void game_manager_update(uint32_t opponent_x,
             {
                 touch_was_pressed = 1U;
 
-                if ((touch_x >= 220U) && (touch_x < 248U) &&
-                    (touch_y >= 2U) && (touch_y < 23U))
+                // Laat in de seriële monitor zien waar je drukt
+                debug_print_touch(touch_x, touch_y);
+
+                // Raakgebied iets ruimer dan de getekende knop
+                // (220-248 x 2-23), want de knop is klein en ligt
+                // tegen de rand van het scherm. Tijdens het spel
+                // wordt het touchscreen verder nergens voor gebruikt.
+                if ((touch_x >= 210U) && (touch_x < 255U) &&
+                    (touch_y < 40U))
                 {
                     game_manager_receive_pause();
                     ir_send_pause();
