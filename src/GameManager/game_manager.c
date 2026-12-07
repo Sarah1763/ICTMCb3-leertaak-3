@@ -11,6 +11,8 @@
 #include "../DisplayManager/game_timer.h"
 #include "../config.h"
 #include <stdint.h>
+#include "../DisplayManager/lcd.h"
+
 #include <stddef.h>
 
 static GameState game;
@@ -377,27 +379,22 @@ static void update_meteor(void)
 void game_manager_receive_seed(uint16_t seed)
 {
     // Negeer seedberichten tijdens een actief potje
-    if (current_screen != MENU)
+    if (current_screen == PLAYING)
     {
         return;
     }
 
+    game_init(&game);
     meteor_seed = seed;
-
     meteor_generate_planning(meteor_seed);
 
-    reset_meteor_status();
+    current_meteor_index = 0;
+    next_warning_index = 0;
 
     current_screen = PLAYING;
-
-    lcd_draw_background(
-        game.player1_lives,
-        game.player2_lives
-    );
-
+    lcd_draw_background(game.player1_lives, game.player2_lives);
     game_timer_start();
 }
-
 
 /*
  * Verwerkt één frame: invoer lezen, posities bijwerken, wisselen van
@@ -410,7 +407,7 @@ void game_manager_update(uint32_t opponent_x,
                          uint8_t player)
 {
     uint16_t touch_x, touch_y;
-
+    multiplayer_send(&game);
     // MENU
     if (current_screen == MENU)
     {
@@ -528,7 +525,7 @@ void game_manager_update(uint32_t opponent_x,
 
         lcd_draw_clock();
 
-        multiplayer_update(&game);
+        multiplayer_receive(&game);
 
         update_meteor();
 
@@ -544,7 +541,7 @@ void game_manager_update(uint32_t opponent_x,
         if (!loaded_gameover_screen)
         {
             loaded_gameover_screen = 1;
-
+            ir_end_game();
             display_draw_game_over_screen(&game);
         }
 
@@ -563,36 +560,25 @@ void game_manager_update(uint32_t opponent_x,
                 switch (action)
                 {
                     case GAMEOVER_PLAY_AGAIN:
-                        debug_send_string(
-                            "PLAY AGAIN geselecteerd\r\n"
-                        );
+                        debug_send_string("PLAY AGAIN geselecteerd\r\n");
 
-                        current_screen = PLAYING;
-
-                        game_init(&game);
-                        game_timer_init();
-
-                        // Genereer een nieuwe seed
+                        // Nieuwe seed, zodat beide consoles hetzelfde
+                        // nieuwe potje spelen
                         meteor_seed++;
-
                         if (meteor_seed == 0)
                         {
                             meteor_seed = 1;
                         }
-
-                        // Genereer een nieuwe meteorietplanning
+                        ir_send_seed(meteor_seed);
                         meteor_generate_planning(meteor_seed);
+                        current_meteor_index = 0;
+                        next_warning_index = 0;
 
-                        // Reset alle meteorietstatussen
-                        reset_meteor_status();
-
-                        lcd_draw_background(
-                            game.player1_lives,
-                            game.player2_lives
-                        );
-
+                        current_screen = PLAYING;
+                        game_init(&game);
+                        lcd_draw_background(game.player1_lives,
+                                            game.player2_lives);
                         game_timer_start();
-
                         break;
 
                     case GAMEOVER_MENU:

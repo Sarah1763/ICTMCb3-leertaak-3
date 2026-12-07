@@ -1,85 +1,137 @@
 #include "ir_communication.h"
+#include "ir_protocol.h"
 #include "ir_transmitter.h"
 #include "ir_receiver.h"
-#include "ir_protocol.h"
-#include <util/atomic.h>
+
 #include <avr/interrupt.h>
+#include <util/atomic.h>
 
-static volatile uint8_t  is_host = 0;
-static volatile uint8_t  ms_without_reply = 0;
-static volatile uint16_t my_x = 0, my_y = 0;       // wat ik verstuur
-static volatile uint16_t other_x = 0, other_y = 0; // wat ik ontving
-static volatile uint8_t  other_position_new = 0;
-static volatile uint16_t frames_ok = 0, frames_bad = 0;
+#define CHECKSUM_GROUPS ((IR_FRAME_BITS - 4) / 4)  // 7 groepjes van 4
 
-void ir_init(void)
+static volatile uint8_t is_host = 0;
+static volatile uint8_t ms_without_reply = 0;
+
+// Brievenbus: wat ik verstuur
+static volatile IrPlayerState my_state;
+static volatile uint8_t  in_game = 0;      // 1 = ik heb een seed
+static volatile uint8_t  seed_pending = 0; // 1 = ander heeft hem nog niet
+static volatile uint16_t seed_to_send = 0;
+
+// Brievenbus: wat ik ontving
+static volatile IrPlayerState other_state;
+static volatile uint8_t  other_state_new = 0;
+static volatile uint16_t received_seed = 0;
+static volatile uint8_t  received_seed_new = 0;
+
+static volatile uint16_t frames_ok = 0, frames_bad = 0; // voor stap 10
+
+// Alle bits boven het controlegetal in groepjes van 4, met
+// exclusieve of gecombineerd. Uitkomst: 0 t/m 15.
+static uint8_t calculate_checksum(uint32_t frame)
 {
-    ir_transmitter_init();
-    ir_receiver_init();
-    sei();  // interrupts aan Timer2 start via game_timer_init()
-}
-
-void ir_become_host(void)
-{
-    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
-    {
-        ms_without_reply = IR_HOST_TIMEOUT_MS;  // begint binnen 1 ms
-        is_host = 1;
-    }
-}
-
-static uint8_t calculate_checksum(uint32_t frame) {
     uint32_t content = frame >> 4;
     uint8_t checksum = 0;
-    for (uint8_t i = 0; i < 5; i++) {
-        checksum ^= content & 0xF;
+
+    for (uint8_t i = 0; i < CHECKSUM_GROUPS; i++)
+    {
+        checksum ^= content & IR_CHECKSUM_MASK;
         content >>= 4;
     }
+
     return checksum;
 }
 
-static uint32_t make_position_frame(uint16_t x, uint16_t y)
+// Speltoestand: x, y, levens, geraakt en of ik een seed heb.
+static uint32_t make_state_frame(void)
 {
     uint32_t frame = 0;
 
-    frame |= (uint32_t)IR_TYPE_POSITION << IR_TYPE_SHIFT;  // type in bit 23-22
-    frame |= (uint32_t)(x & IR_X_MASK) << IR_X_SHIFT;      // x in bit 20-12
-    frame |= (uint32_t)(y & IR_Y_MASK) << IR_Y_SHIFT;      // y in bit 11-4
-    frame |= calculate_checksum(frame);                    // controlegetal in bit 3-0
+    frame |= (uint32_t)IR_TYPE_STATE << IR_TYPE_SHIFT;
+    frame |= (uint32_t)(my_state.x & IR_X_MASK) << IR_X_SHIFT;
+    frame |= (uint32_t)(my_state.y & IR_Y_MASK) << IR_Y_SHIFT;
+    frame |= (uint32_t)(my_state.lives & IR_LIVES_MASK) << IR_LIVES_SHIFT;
+    frame |= (uint32_t)(my_state.hit & IR_HIT_MASK) << IR_HIT_SHIFT;
+    frame |= (uint32_t)(in_game & IR_IN_GAME_MASK) << IR_IN_GAME_SHIFT;
+    frame |= calculate_checksum(frame);
 
     return frame;
 }
 
+// Startbericht met de seed.
+static uint32_t make_start_frame(uint16_t seed)
+{
+    uint32_t frame = 0;
+
+    frame |= (uint32_t)IR_TYPE_START << IR_TYPE_SHIFT;
+    frame |= (uint32_t)(seed & IR_SEED_MASK) << IR_SEED_SHIFT;
+    frame |= calculate_checksum(frame);
+
+    return frame;
+}
+
+// Alleen aanroepen vanuit een interrupt-functie.
 static void start_my_turn(void)
 {
+    uint32_t frame;
+
     ms_without_reply = 0;
 
-    uint32_t frame = make_position_frame(my_x, my_y);
+    if (seed_pending)
+    {
+        frame = make_start_frame(seed_to_send); // tot de ander hem heeft
+    }
+    else
+    {
+        frame = make_state_frame();             // normaal
+    }
+
     ir_transmitter_start(frame, IR_REPLY_DELAY_US);
 }
 
+// Wordt door de ontvanger aangeroepen (vanuit een interrupt-functie).
 void ir_frame_received(uint32_t frame)
 {
     if ((frame & IR_CHECKSUM_MASK) == calculate_checksum(frame))
     {
-        frames_ok++;
-
         uint8_t type = (frame >> IR_TYPE_SHIFT) & IR_TYPE_MASK;
 
-        if (type == IR_TYPE_POSITION)
+        frames_ok++;
+
+        if (type == IR_TYPE_STATE)
         {
-            other_x = (frame >> IR_X_SHIFT) & IR_X_MASK;
-            other_y = (frame >> IR_Y_SHIFT) & IR_Y_MASK;
-            other_position_new = 1;
+            other_state.x = (frame >> IR_X_SHIFT) & IR_X_MASK;
+            other_state.y = (frame >> IR_Y_SHIFT) & IR_Y_MASK;
+            other_state.lives = (frame >> IR_LIVES_SHIFT) & IR_LIVES_MASK;
+            other_state.hit = (frame >> IR_HIT_SHIFT) & IR_HIT_MASK;
+            other_state_new = 1;
+
+            // De ander heeft de seed: stoppen met het startbericht.
+            if ((frame >> IR_IN_GAME_SHIFT) & IR_IN_GAME_MASK)
+            {
+                seed_pending = 0;
+            }
+        }
+        else if (type == IR_TYPE_START)
+        {
+            // Alleen de eerste keer; een herhaling negeren.
+            if (!in_game)
+            {
+                received_seed = (frame >> IR_SEED_SHIFT) & IR_SEED_MASK;
+                received_seed_new = 1;
+                in_game = 1;
+            }
         }
     }
     else
     {
         frames_bad++;
     }
+
+    // De tijden klopten, dus de ander is klaar: nu ben ik aan de beurt.
     start_my_turn();
 }
 
+// Elke milliseconde vanuit de Timer2-interrupt in game_timer.c.
 void ir_tick_1ms(void)
 {
     if (is_host && !ir_transmitter_is_busy())
@@ -93,29 +145,84 @@ void ir_tick_1ms(void)
     }
 }
 
-void ir_set_my_position(uint16_t x, uint16_t y)
+void ir_init(void)
+{
+    ir_transmitter_init();
+    ir_receiver_init();
+    sei();
+}
+
+void ir_become_host(void)
 {
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
     {
-        my_x = x;
-        my_y = y;
+        if (!is_host)
+        {
+            ms_without_reply = IR_HOST_TIMEOUT_MS; // begint binnen 1 ms
+            is_host = 1;
+        }
     }
 }
 
-uint8_t ir_get_other_position(uint16_t *x, uint16_t *y)
+void ir_set_my_state(const IrPlayerState *state)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        my_state = *state;
+    }
+}
+
+uint8_t ir_get_other_state(IrPlayerState *state)
 {
     uint8_t result = 0;
 
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
     {
-        if (other_position_new)
+        if (other_state_new)
         {
-            *x = other_x;
-            *y = other_y;
-            other_position_new = 0;
+            *state = other_state;
+            other_state_new = 0;
             result = 1;
         }
     }
 
     return result;
+}
+
+void ir_send_seed(uint16_t seed)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        seed_to_send = seed;
+        seed_pending = 1;
+        in_game = 1;
+    }
+
+    ir_become_host();
+}
+
+uint8_t ir_get_seed(uint16_t *seed)
+{
+    uint8_t result = 0;
+
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        if (received_seed_new)
+        {
+            *seed = received_seed;
+            received_seed_new = 0;
+            result = 1;
+        }
+    }
+
+    return result;
+}
+
+void ir_end_game(void)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        in_game = 0;
+        seed_pending = 0;
+    }
 }

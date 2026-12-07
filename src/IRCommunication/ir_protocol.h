@@ -24,7 +24,7 @@
 // Om de beurt zenden
 #define IR_REPLY_DELAY_US      2000  // wachten voordat je antwoordt
 #define IR_AFTER_SEND_PAUSE_US 1000  // eigen signaal negeren na zenden dit MOET kleiner zijn dan IR_REPLY_DELAY_US
-#define IR_HOST_TIMEOUT_MS     50    // host: zo lang niets terug = opnieuw
+#define IR_HOST_TIMEOUT_MS     60    // host: zo lang niets terug = opnieuw
 
 // Timer1 telt 2 keer per microseconde
 #define IR_US_TO_TICKS(us)     ((us) * 2)
@@ -33,25 +33,37 @@
 #define IR_CARRIER_LIMIT       210
 
 // bericht is 24 bits
-#define IR_FRAME_BITS          24
+/* ---------- Opbouw van een bericht: 32 bits ---------- */
+#define IR_FRAME_BITS          32
 
-#define IR_TYPE_SHIFT          22  // bit 23-22: soort bericht
-#define IR_TOGGLE_SHIFT        21  // bit 21:    toggle-bit
-#define IR_X_SHIFT             12  // bit 20-12: x
-#define IR_Y_SHIFT             4   // bit 11-4:  y
-#define IR_EVENT_CODE_SHIFT    17  // bit 20-17: soort gebeurtenis
-#define IR_EVENT_DATA_SHIFT    4   // bit 16-4:  gegevens bij gebeurtenis
-                                   // bit 3-0:   controlegetal
-
+// Soort bericht: bit 31-30 (bij elk bericht hetzelfde)
+#define IR_TYPE_SHIFT          30
 #define IR_TYPE_MASK           0x3     // 2 enen
-#define IR_X_MASK              0x1FF   // 9 enen
-#define IR_Y_MASK              0xFF    // 8 enen
-#define IR_EVENT_CODE_MASK     0xF     // 4 enen
-#define IR_EVENT_DATA_MASK     0x1FFF  // 13 enen
+#define IR_TYPE_STATE          0       // speltoestand (bijna altijd)
+#define IR_TYPE_START          1       // startbericht met seed
+                                       // 2 en 3: vrij voor later
+
+// Speltoestand (IR_TYPE_STATE)
+#define IR_X_SHIFT             21      // bit 29-21: x
+#define IR_X_MASK              0x1FF   // 9 enen (0 t/m 511)
+#define IR_Y_SHIFT             13      // bit 20-13: y
+#define IR_Y_MASK              0xFF    // 8 enen (0 t/m 255)
+#define IR_LIVES_SHIFT         10      // bit 12-10: levens
+#define IR_LIVES_MASK          0x7     // 3 enen (0 t/m 7)
+#define IR_HIT_SHIFT           9       // bit 9: net geraakt
+#define IR_HIT_MASK            0x1
+#define IR_IN_GAME_SHIFT       8       // bit 8: ik heb een seed
+#define IR_IN_GAME_MASK        0x1
+                                       // bit 7-4: vrij voor later
+
+// Startbericht (IR_TYPE_START)
+#define IR_SEED_SHIFT          14      // bit 29-14: seed
+#define IR_SEED_MASK           0xFFFF  // 16 enen
+                                       // bit 13-4: vrij voor later
+
+// Controlegetal: bit 3-0 (bij elk bericht hetzelfde)
 #define IR_CHECKSUM_MASK       0xF     // 4 enen
 
-#define IR_TYPE_POSITION       0
-#define IR_TYPE_EVENT          1
 
 // De ontvanger roept deze functie aan als het een bericht met kloppende tijden ontvangt.
 void ir_frame_received(uint32_t frame);
