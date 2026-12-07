@@ -450,6 +450,13 @@ void game_manager_update(uint32_t opponent_x,
                         touch_y
                     );
 
+                // CONNECT mag altijd, de andere knoppen alleen als je host bent
+                if (action != MENU_CONNECT && !ir_is_host())
+                {
+                    debug_send_string("Alleen de host kan dit kiezen\r\n");
+                    return;
+                }
+
                 switch (action)
                 {
                     case MENU_CONNECT:
@@ -582,6 +589,12 @@ void game_manager_update(uint32_t opponent_x,
                 switch (action)
                 {
                     case GAMEOVER_PLAY_AGAIN:
+                        if (!ir_is_host())
+                        {
+                            debug_send_string("Alleen de host kan dit kiezen\r\n");
+                            break;
+                        }
+
                         debug_send_string("PLAY AGAIN geselecteerd\r\n");
 
                         // Nieuwe seed, zodat beide consoles hetzelfde

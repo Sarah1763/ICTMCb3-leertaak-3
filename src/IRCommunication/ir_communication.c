@@ -246,3 +246,9 @@ uint8_t ir_is_connected(void)
 
     return result;
 }
+
+// 1 = deze Arduino is de host (CONNECT, SURVIVAL of PLAY AGAIN ingedrukt)
+uint8_t ir_is_host(void)
+{
+    return is_host;
+}

@@ -34,4 +34,6 @@ void ir_end_game(void);
 
 uint8_t ir_is_connected(void);
 
+uint8_t ir_is_host(void);
+
 #endif

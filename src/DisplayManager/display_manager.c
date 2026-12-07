@@ -2,6 +2,7 @@
 #include "lcd.h"
 #include "background.h"
 #include "../config.h"
+#include "IRCommunication/ir_communication.h"
 
 // Markeert dat er nog geen vorige positie is voor eerste frame
 #define NO_POSITION (-1)
@@ -58,7 +59,11 @@ void display_draw_connection_status(ConnectionStatus status)
     switch (status)
     {
         case CONNECTION_CONNECTED:
-            lcd_draw_string(10, 10, "O VERBONDEN     ", GREEN, BLACK, 1);
+            if (ir_is_host()) {
+                lcd_draw_string(10, 10, "O VERBONDEN - Host     ", GREEN, BLACK, 1);
+            }else {
+                lcd_draw_string(10, 10, "O VERBONDEN     ", GREEN, BLACK, 1);
+            }
             break;
 
         case CONNECTION_SEARCHING:
@@ -73,11 +78,13 @@ void display_draw_connection_status(ConnectionStatus status)
 
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
 {
-    // Verbinden
-    if (x >= 35 && x <= 285 &&
-        y >= 115 && y <= 150)
-    {
-        return MENU_CONNECT;
+    if (!ir_is_connected()) {
+        // Verbinden
+        if (x >= 35 && x <= 285 &&
+            y >= 115 && y <= 150)
+        {
+            return MENU_CONNECT;
+        }
     }
 
     // Plunder
