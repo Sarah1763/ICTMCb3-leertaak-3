@@ -69,3 +69,27 @@ uint32_t game_timer_get_seconds(void)
 
     return seconds;
 }
+
+// Lees het millisecondegedeelte van de speeltijd veilig uit
+uint16_t game_timer_get_milliseconds(void)
+{
+    uint16_t milliseconds;
+
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        milliseconds = millisecond_counter;
+    }
+
+    return milliseconds;
+}
+
+// Lees seconden en milliseconden tegelijkertijd uit
+void game_timer_get_time(uint32_t *seconds,
+                         uint16_t *milliseconds)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        *seconds = game_seconds;
+        *milliseconds = millisecond_counter;
+    }
+}

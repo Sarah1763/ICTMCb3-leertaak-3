@@ -17,7 +17,9 @@ typedef enum
 {
     METEOR_WAITING,
     METEOR_WARNING,
-    METEOR_IMPACT
+    METEOR_FALLING,
+    METEOR_IMPACT,
+    METEOR_FINISHED
 } MeteorState;
 
 void meteor_init_rng(uint16_t seed);
@@ -33,6 +35,18 @@ uint16_t meteor_get_count(void);
 const MeteorEvent *meteor_get_event(uint16_t index);
 
 MeteorState meteor_get_state(const MeteorEvent *meteor,
-                             uint32_t elapsed_seconds);
+                             uint32_t elapsed_seconds,
+                             uint16_t elapsed_milliseconds);
+
+void meteor_get_falling_position(
+    const MeteorEvent *meteor,
+    uint16_t elapsed_milliseconds,
+    int *x,
+    int *y);
+
+uint8_t meteor_hits_player(
+    const MeteorEvent *meteor,
+    int player_x,
+    int player_y);
 
 #endif
