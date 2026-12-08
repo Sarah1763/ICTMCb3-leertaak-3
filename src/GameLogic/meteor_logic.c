@@ -35,16 +35,16 @@ static const MeteorDifficulty difficulty_table[METEOR_DIFFICULTY_LEVELS]
 PROGMEM =
 {
     // Interval min/max, meteorieten min/max
-    {6, 8, 1, 2},   // Minuut 1
-    {5, 7, 1, 3},   // Minuut 2
-    {5, 6, 2, 3},   // Minuut 3
-    {4, 6, 2, 4},   // Minuut 4
-    {4, 5, 3, 5},   // Minuut 5
-    {3, 5, 3, 6},   // Minuut 6
-    {3, 4, 4, 7},   // Minuut 7
-    {3, 4, 5, 8},   // Minuut 8
-    {3, 3, 6, 9},   // Minuut 9
-    {3, 3, 8, 10}   // Minuut 10
+    {2, 3, 1, 3},   // Minuut 1
+    {2, 3, 2, 4},   // Minuut 2
+    {1, 3, 3, 5},   // Minuut 3
+    {1, 2, 3, 6},   // Minuut 4
+    {1, 2, 4, 7},   // Minuut 5
+    {1, 2, 5, 8},   // Minuut 6
+    {1, 1, 6, 9},   // Minuut 7
+    {1, 1, 7, 10},  // Minuut 8
+    {1, 1, 8, 10},  // Minuut 9
+    {1, 1, 9, 10}   // Minuut 10
 };
 
 // Initialiseer de randomgenerator

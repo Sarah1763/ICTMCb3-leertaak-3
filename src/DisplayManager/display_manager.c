@@ -87,32 +87,34 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
         }
     }
 
-    // Plunder
-    if (x >= 25 && x <= 155 &&
-        y >= 175 && y <= 220)
-    {
-        return MENU_PLUNDER;
-    }
+    if(ir_is_connected()) {
+        // Plunder
+        if (x >= 25 && x <= 155 &&
+            y >= 175 && y <= 220)
+        {
+            return MENU_PLUNDER;
+        }
 
-    // Survival
-    if (x >= 165 && x <= 295 &&
-        y >= 175 && y <= 220)
-    {
-        return MENU_SURVIVAL;
-    }
+        // Survival
+        if (x >= 165 && x <= 295 &&
+            y >= 175 && y <= 220)
+        {
+            return MENU_SURVIVAL;
+        }
 
-    // Highscores
-    if (x >= 240 && x <= 272 &&
-        y >= 10 && y <= 42)
-    {
-        return MENU_HIGHSCORE;
-    }
+        // Highscores
+        if (x >= 240 && x <= 272 &&
+            y >= 10 && y <= 42)
+        {
+            return MENU_HIGHSCORE;
+        }
 
-    // Volume
-    if (x >= 280 && x <= 312 &&
-        y >= 10 && y <= 42)
-    {
-        return MENU_VOLUME;
+        // Volume
+        if (x >= 280 && x <= 312 &&
+            y >= 10 && y <= 42)
+        {
+            return MENU_VOLUME;
+        }
     }
 
     return MENU_NONE;
