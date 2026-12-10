@@ -39,13 +39,20 @@ typedef enum
     PAUSE_MENU
 } PauseAction;
 
+typedef enum
+{
+    HIGHSCORE_NONE,
+    HIGHSCORE_MENU
+} HighscoreAction;
+
 void display_draw_connection_status(ConnectionStatus status);
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y);
 GameoverAction display_game_over_handle_touch(uint16_t x, uint16_t y);
 PauseAction display_pause_handle_touch(uint16_t x, uint16_t y);
 void display_draw_game_over_screen(const GameState *game);
 void display_draw_pause_screen(void);
-
+void display_draw_highscore_screen(void);
+HighscoreAction display_highscore_handle_touch(uint16_t x, uint16_t y);
 
 
 

@@ -20,6 +20,7 @@ static GameState game;
 static uint8_t touch_was_pressed = 0;
 static uint8_t loaded_gameover_screen = 0;
 static uint8_t loaded_pause_screen = 0U;
+static uint8_t loaded_highscore_screen = 0U;
 GameScreen current_screen = MENU;
 
 static uint16_t meteor_seed = 0;
@@ -419,6 +420,34 @@ void game_manager_receive_pause(void)
     touch_was_pressed = 1U;
 }
 
+void game_manager_receive_highscore(void)
+{
+    if (current_screen == PLAYING)
+    {
+        return;
+    }
+
+    current_screen = HIGHSCORE;
+    loaded_highscore_screen = 0U;
+    touch_was_pressed = 1U;
+}
+
+void game_manager_receive_stop_highscore(void)
+{
+    if (current_screen != HIGHSCORE)
+    {
+        return;
+    }
+
+    loaded_highscore_screen = 0U;
+    current_screen = MENU;
+    touch_was_pressed = 1U;
+    game_init(&game);
+    display_reset();
+    display_draw_menu();
+    shown_status = CONNECTION_NOT_CONNECTED;
+}
+
 void game_manager_receive_resume(void)
 {
     if (current_screen != PAUSED)
@@ -529,8 +558,8 @@ void game_manager_update(uint32_t opponent_x,
                         touch_y
                     );
 
-                // CONNECT mag altijd, de andere knoppen alleen als je host bent
-                if (action != MENU_CONNECT && !ir_is_host())
+                // Plunder en Survival mag alleen de host kiezen, de rest mag iedereen
+                if ((action == MENU_PLUNDER || action == MENU_SURVIVAL) && !ir_is_host())
                 {
                     debug_send_string("Alleen de host kan dit kiezen\r\n");
                     return;
@@ -582,9 +611,7 @@ void game_manager_update(uint32_t opponent_x,
                     break;
 
                     case MENU_HIGHSCORE:
-                        debug_send_string(
-                            "HIGHSCORE geselecteerd\r\n"
-                        );
+                        game_manager_receive_highscore();
                         break;
 
                     case MENU_VOLUME:
@@ -710,6 +737,42 @@ void game_manager_update(uint32_t opponent_x,
             touch_was_pressed = 0U;
         }
 
+        return;
+    }
+
+    // HIGHSCORE
+    if (current_screen == HIGHSCORE) {
+        if (!loaded_highscore_screen)
+        {
+            loaded_highscore_screen = 1U;
+            display_draw_highscore_screen();
+        }
+
+        if (touch_read_lcd(&touch_x, &touch_y))
+        {
+            if (!touch_was_pressed)
+            {
+                touch_was_pressed = 1U;
+
+                HighscoreAction action =
+                    display_highscore_handle_touch(touch_x, touch_y);
+
+                switch (action)
+                {
+                    case HIGHSCORE_MENU:
+                        debug_send_string("HOOFDMENU geselecteerd\r\n");
+                        game_manager_receive_stop_highscore();
+                        break;
+
+                    default:
+                        break;
+                }
+            }
+        }
+        else
+        {
+            touch_was_pressed = 0U;
+        }
         return;
     }
 

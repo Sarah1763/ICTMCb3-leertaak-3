@@ -89,6 +89,7 @@ typedef enum
     MENU,
     PLAYING,
     GAMEOVER,
-    PAUSED
+    PAUSED,
+    HIGHSCORE
 } GameScreen;
 #endif

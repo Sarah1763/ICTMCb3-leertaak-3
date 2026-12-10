@@ -101,20 +101,20 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
         {
             return MENU_SURVIVAL;
         }
+    }
 
-        // Highscores
-        if (x >= 240 && x <= 272 &&
-            y >= 10 && y <= 42)
-        {
-            return MENU_HIGHSCORE;
-        }
+    // Highscores
+    if (x >= 240 && x <= 272 &&
+        y >= 10 && y <= 42)
+    {
+        return MENU_HIGHSCORE;
+    }
 
-        // Volume
-        if (x >= 280 && x <= 312 &&
-            y >= 10 && y <= 42)
-        {
-            return MENU_VOLUME;
-        }
+    // Volume
+    if (x >= 280 && x <= 312 &&
+        y >= 10 && y <= 42)
+    {
+        return MENU_VOLUME;
     }
 
     return MENU_NONE;
@@ -329,9 +329,6 @@ void display_draw_pause_screen(void)
     lcd_draw_string(106, 158, "HOOFDMENU", WHITE, BLACK, 2);
 }
 
-/**
- * @brief Bepaalt welke knop op het pauzescherm is aangeraakt.
- */
 PauseAction display_pause_handle_touch(uint16_t x, uint16_t y)
 {
     // Hervatten
@@ -350,3 +347,57 @@ PauseAction display_pause_handle_touch(uint16_t x, uint16_t y)
 
     return PAUSE_NONE;
 }
+
+void display_draw_highscore_screen(void)
+{
+    lcd_fill_screen(BLACK);
+
+    // Titel met aan beide kanten een trofee
+    draw_trophy(28, 6, YELLOW);
+    lcd_draw_string(71, 10, "HIGHSCORES", YELLOW, BLACK, 3);
+    draw_trophy(261, 6, YELLOW);
+
+    // Kolomkoppen, met in grijs wat er gemeten wordt
+    lcd_draw_string(108, 40, "SURVIVAL", WHITE, BLACK, 2);
+    lcd_draw_string(222, 40, "PLUNDER", WHITE, BLACK, 2);
+    lcd_draw_string(143, 58, "TIJD", 0x8410, BLACK, 1);
+    lcd_draw_string(245, 58, "MUNTEN", 0x8410, BLACK, 1);
+
+    // Rij EASY
+    lcd_draw_string(8, 79, "EASY", GREEN, BLACK, 2);
+    lcd_fill_rect(104, 70, 102, 32, 0x2124);
+    lcd_draw_string(126, 79, "--:--", WHITE, 0x2124, 2);
+    lcd_fill_rect(212, 70, 102, 32, 0x2124);
+    lcd_draw_string(246, 79, "---", WHITE, 0x2124, 2);
+
+    // Rij NORMAL
+    lcd_draw_string(8, 117, "NORMAL", 0xFD20, BLACK, 2);
+    lcd_fill_rect(104, 108, 102, 32, 0x2124);
+    lcd_draw_string(126, 117, "--:--", WHITE, 0x2124, 2);
+    lcd_fill_rect(212, 108, 102, 32, 0x2124);
+    lcd_draw_string(246, 117, "---", WHITE, 0x2124, 2);
+
+    // Rij HARD
+    lcd_draw_string(8, 155, "HARD", RED, BLACK, 2);
+    lcd_fill_rect(104, 146, 102, 32, 0x2124);
+    lcd_draw_string(126, 155, "--:--", WHITE, 0x2124, 2);
+    lcd_fill_rect(212, 146, 102, 32, 0x2124);
+    lcd_draw_string(246, 155, "---", WHITE, 0x2124, 2);
+
+    // Knop voor terugkeren naar hoofdmenu
+    lcd_draw_rect(100, 192, 120, 38, WHITE);
+    lcd_draw_string(119, 204, "< TERUG", WHITE, BLACK, 2);
+}
+HighscoreAction display_highscore_handle_touch(uint16_t x, uint16_t y)
+{
+    // sluiten
+    if (x >= 100u && x <= 220u &&
+        y >= 192u && y <= 230u)
+    {
+        return HIGHSCORE_MENU;
+    }
+
+
+    return HIGHSCORE_NONE;
+}
+
