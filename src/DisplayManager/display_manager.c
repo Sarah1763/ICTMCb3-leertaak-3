@@ -58,27 +58,39 @@ void display_draw_connection_status(ConnectionStatus status)
 {
     switch (status)
     {
-        case CONNECTION_CONNECTED:
-            if (ir_is_host()) {
-                lcd_draw_string(10, 10, "O VERBONDEN - Host     ", GREEN, BLACK, 1);
-            }else {
-                lcd_draw_string(10, 10, "O VERBONDEN     ", GREEN, BLACK, 1);
-            }
-            break;
+    case CONNECTION_CONNECTED:
+        if (ir_is_host())
+        {
+            lcd_draw_string(10, 10, "O VERBONDEN - Host     ", GREEN, BLACK, 1);
+        }
+        else
+        {
+            lcd_draw_string(10, 10, "O VERBONDEN     ", GREEN, BLACK, 1);
+        }
+        lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
 
-        case CONNECTION_SEARCHING:
-            lcd_draw_string(10, 10, "O ZOEKEN...     ", YELLOW, BLACK, 1);
-            break;
+        break;
 
-        default:
-            lcd_draw_string(10, 10, "O NIET VERBONDEN", WHITE, BLACK, 1);
-            break;
+    case CONNECTION_SEARCHING:
+        lcd_draw_string(10, 10, "O ZOEKEN...     ", YELLOW, BLACK, 1);
+
+        // Knoptekst aanpassen tijdens het zoeken
+        lcd_draw_string(55, 125, "STOP VERBINDEN  ", WHITE, BLACK, 2);
+        break;
+
+    default:
+        lcd_draw_string(10, 10, "O NIET VERBONDEN", WHITE, BLACK, 1);
+
+        // Oorspronkelijke knoptekst herstellen
+        lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
+        break;
     }
 }
 
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
 {
-    if (!ir_is_connected()) {
+    if (!ir_is_connected())
+    {
         // Verbinden
         if (x >= 35 && x <= 285 &&
             y >= 115 && y <= 150)
@@ -87,7 +99,8 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
         }
     }
 
-    if(ir_is_connected()) {
+    if (ir_is_connected())
+    {
         // Plunder
         if (x >= 25 && x <= 155 &&
             y >= 175 && y <= 220)
@@ -124,26 +137,22 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
 void display_draw_player(const GameState *game)
 {
     // verwijderd eerst de oude bal en tekent daarna de nieuwe.
-    if (old_x1 != NO_POSITION
-        && (old_x1 != game->player_x || old_y1 != game->player_y))
+    if (old_x1 != NO_POSITION && (old_x1 != game->player_x || old_y1 != game->player_y))
     {
         lcd_draw_background_region(
             old_x1 - BALL_RADIUS,
             old_y1 - BALL_RADIUS,
             BALL_RADIUS * 2 + 1,
-            BALL_RADIUS * 2 + 1
-        );
+            BALL_RADIUS * 2 + 1);
     }
 
-    if (old_x2 != NO_POSITION
-        && (old_x2 != game->player2_x || old_y2 != game->player2_y))
+    if (old_x2 != NO_POSITION && (old_x2 != game->player2_x || old_y2 != game->player2_y))
     {
         lcd_draw_background_region(
             old_x2 - BALL_RADIUS,
             old_y2 - BALL_RADIUS,
             BALL_RADIUS * 2 + 1,
-            BALL_RADIUS * 2 + 1
-        );
+            BALL_RADIUS * 2 + 1);
     }
 
     // Bewegingsrichting speler 1 bepalen
@@ -233,8 +242,7 @@ void display_draw_player(const GameState *game)
         PLAYER1_COLOR,
         PLAYER1_SHADOW,
         PLAYER1_HIGHLIGHT,
-        player1_direction
-    );
+        player1_direction);
 
     lcd_draw_player(
         game->player2_x,
@@ -242,8 +250,7 @@ void display_draw_player(const GameState *game)
         PLAYER2_COLOR,
         PLAYER2_SHADOW,
         PLAYER2_HIGHLIGHT,
-        player2_direction
-    );
+        player2_direction);
 
     // Huidige posities van beide spelers bewaren voor het volgende frame
     old_x1 = game->player_x;
