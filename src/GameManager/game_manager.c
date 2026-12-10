@@ -21,6 +21,9 @@ static uint8_t touch_was_pressed = 0;
 static uint8_t loaded_gameover_screen = 0;
 static uint8_t loaded_pause_screen = 0U;
 GameScreen current_screen = MENU;
+GameScreen current_gamemode = PLAYING_SURVIVAL;
+
+static uint8_t plunder_time = 1;
 
 static uint16_t meteor_seed = 0;
 
@@ -99,7 +102,7 @@ static void handle_meteor_collision(const MeteorEvent *meteor)
     }
 
     // Stop wanneer het spel afgelopen is
-    if (current_screen != PLAYING)
+    if (current_screen != PLAYING_SURVIVAL && current_screen != PLAYING_PLUNDER)
     {
         return;
     }
@@ -286,7 +289,7 @@ static void update_meteor(void)
                 handle_meteor_collision(meteor);
 
                 // Stop met schade verwerken bij Game Over
-                if (current_screen != PLAYING)
+                if (current_screen != PLAYING_SURVIVAL && current_screen != PLAYING_PLUNDER)
                 {
                     return;
                 }
@@ -408,18 +411,19 @@ static void redraw_active_meteors(void)
 
 void game_manager_receive_pause(void)
 {
-    if (current_screen != PLAYING)
+    if (current_screen != PLAYING_SURVIVAL && current_screen != PLAYING_PLUNDER)
     {
         return;
     }
 
     game_timer_stop();
+    countdown_stop();
     current_screen = PAUSED;
     loaded_pause_screen = 0U;
     touch_was_pressed = 1U;
 }
 
-void game_manager_receive_resume(void)
+void game_manager_receive_resume(GameScreen game_mode)
 {
     if (current_screen != PAUSED)
     {
@@ -427,19 +431,28 @@ void game_manager_receive_resume(void)
     }
 
     loaded_pause_screen = 0U;
-    current_screen = PLAYING;
+    current_screen = game_mode;
     touch_was_pressed = 1U;
-    lcd_draw_background(game.player1_lives, game.player2_lives);
+
+    if(game_mode == PLAYING_SURVIVAL){
+        lcd_draw_background(game.player1_lives, game.player2_lives);
+        game_timer_resume();
+    }
+    else {
+        lcd_draw_background_plunder(game.player1_coins, game.player2_coins);
+        countdown_resume();
+        game_timer_resume();
+    }
+    
     display_reset();
     redraw_active_meteors();
     display_draw_player(&game);
-    lcd_draw_clock();
-    game_timer_resume();
+    lcd_draw_clock(game_mode);
 }
 
 void game_manager_receive_stop(void)
 {
-    if (current_screen != PAUSED && current_screen != PLAYING)
+    if (current_screen != PAUSED && current_screen != PLAYING_SURVIVAL && current_screen != PLAYING_PLUNDER)
     {
         return;
     }
@@ -456,10 +469,10 @@ void game_manager_receive_stop(void)
 }
 
 // Ontvang de meteorietseed van de andere Arduino
-void game_manager_receive_seed(uint16_t seed)
+void game_manager_receive_seed(uint16_t seed, GameScreen game_mode)
 {
     // Negeer seedberichten tijdens een actief potje
-    if (current_screen == PLAYING)
+    if (current_screen == game_mode)
     {
         return;
     }
@@ -471,13 +484,17 @@ void game_manager_receive_seed(uint16_t seed)
     current_meteor_index = 0;
     next_warning_index = 0;
 
-    current_screen = PLAYING;
+    current_screen = game_mode;
 
-    lcd_draw_background(
-        game.player1_lives,
-        game.player2_lives);
-
-    game_timer_start();
+    if(game_mode == PLAYING_SURVIVAL){
+        lcd_draw_background(game.player1_lives, game.player2_lives);
+        game_timer_start();
+    }
+    else {
+        lcd_draw_background_plunder(game.player1_coins, game.player2_coins);
+        countdown_start(plunder_time);
+        game_timer_start();
+    }
 }
 
 /*
@@ -530,11 +547,11 @@ void game_manager_update(uint32_t opponent_x,
                     );
 
                 // CONNECT mag altijd, de andere knoppen alleen als je host bent
-                if (action != MENU_CONNECT && !ir_is_host())
-                {
-                    debug_send_string("Alleen de host kan dit kiezen\r\n");
-                    return;
-                }
+                // if (action != MENU_CONNECT && !ir_is_host())
+                // {
+                //     debug_send_string("Alleen de host kan dit kiezen\r\n");
+                //     return;
+                // }
 
                 switch (action)
                 {
@@ -543,43 +560,76 @@ void game_manager_update(uint32_t opponent_x,
                         connect_pressed = 1;
                         break;
 
-                case MENU_PLUNDER:
-                    debug_send_string(
-                        "PLUNDER geselecteerd\r\n");
-                    break;
+                    case MENU_PLUNDER:
+                        debug_send_string(
+                            "PLUNDER geselecteerd\r\n");
+                            
+                        current_gamemode = PLAYING_PLUNDER;
 
-                case MENU_SURVIVAL:
-                    debug_send_string(
-                        "SURVIVAL geselecteerd\r\n");
+                        // Voorkom een ongeldige seed
+                        if (meteor_seed == 0)
+                        {
+                            meteor_seed = 1;
+                        }
 
-                    // Voorkom een ongeldige seed
-                    if (meteor_seed == 0)
-                    {
-                        meteor_seed = 1;
-                    }
+                        // Verstuur de seed naar de andere Arduino
+                        ir_send_seed(meteor_seed);
 
-                    // Verstuur de seed naar de andere Arduino
-                    ir_send_seed(meteor_seed);
+                        debug_send_string("Seed verstuurd: ");
+                        debug_send_number(meteor_seed);
+                        debug_send_string("\r\n");
 
-                    debug_send_string("Seed verstuurd: ");
-                    debug_send_number(meteor_seed);
-                    debug_send_string("\r\n");
+                        // Genereer de meteorietplanning
+                        meteor_generate_planning(meteor_seed);
 
-                    // Genereer de meteorietplanning
-                    meteor_generate_planning(meteor_seed);
+                        // Reset de meteorietstatus
+                        reset_meteor_status();
 
-                    // Reset de meteorietstatus
-                    reset_meteor_status();
+                        current_screen = PLAYING_PLUNDER;
 
-                    current_screen = PLAYING;
+                        lcd_draw_background_plunder(
+                            game.player1_coins,
+                            game.player2_coins);
 
-                    lcd_draw_background(
-                        game.player1_lives,
-                        game.player2_lives);
+                        countdown_start(plunder_time);
+                        game_timer_start();
 
-                    game_timer_start();
+                        break;
 
-                    break;
+                    case MENU_SURVIVAL:
+                        debug_send_string(
+                            "SURVIVAL geselecteerd\r\n");
+                        
+                        current_gamemode = PLAYING_SURVIVAL;
+
+                        // Voorkom een ongeldige seed
+                        if (meteor_seed == 0)
+                        {
+                            meteor_seed = 1;
+                        }
+
+                        // Verstuur de seed naar de andere Arduino
+                        ir_send_seed(meteor_seed);
+
+                        debug_send_string("Seed verstuurd: ");
+                        debug_send_number(meteor_seed);
+                        debug_send_string("\r\n");
+
+                        // Genereer de meteorietplanning
+                        meteor_generate_planning(meteor_seed);
+
+                        // Reset de meteorietstatus
+                        reset_meteor_status();
+
+                        current_screen = PLAYING_SURVIVAL;
+
+                        lcd_draw_background(
+                            game.player1_lives,
+                            game.player2_lives);
+
+                        game_timer_start();
+
+                        break;
 
                     case MENU_HIGHSCORE:
                         debug_send_string(
@@ -606,8 +656,8 @@ void game_manager_update(uint32_t opponent_x,
         return;
     }
 
-    // PLAYING
-    if (current_screen == PLAYING)
+    // PLAYING SURVIVAL
+    if (current_screen == PLAYING_SURVIVAL)
     {
         loaded_gameover_screen = 0U;
 
@@ -654,13 +704,82 @@ void game_manager_update(uint32_t opponent_x,
                 player);
         }
 
-        lcd_draw_clock();
+        lcd_draw_clock(PLAYING_SURVIVAL);
 
         multiplayer_receive(&game);
 
         update_meteor();
 
-        if (current_screen == PLAYING)
+        if (current_screen == PLAYING_SURVIVAL)
+        {
+            display_draw_player(&game);
+        }
+    }
+
+    // PLAYING PLUNDER
+    if (current_screen == PLAYING_PLUNDER)
+    {
+        if (countdown_get_seconds() == 0)
+        {
+            game_timer_stop();
+
+            game.winner = PLAYER_SELF;
+
+            current_screen = GAMEOVER;
+        }
+
+        loaded_gameover_screen = 0U;
+
+        // Controleren of de pauzeknop wordt ingedrukt
+        if (touch_read_lcd(&touch_x, &touch_y))
+        {
+            if (!touch_was_pressed)
+            {
+                touch_was_pressed = 1U;
+
+                // Laat in de seriële monitor zien waar je drukt
+                debug_print_touch(touch_x, touch_y);
+
+                // Raakgebied iets ruimer dan de getekende knop
+                // (220-248 x 2-23), want de knop is klein en ligt
+                // tegen de rand van het scherm. Tijdens het spel
+                // wordt het touchscreen verder nergens voor gebruikt.
+                if ((touch_x >= 210U) && (touch_x < 255U) &&
+                    (touch_y < 40U))
+                {
+                    game_manager_receive_pause();
+                    ir_send_pause();
+
+                    debug_send_string("PAUZE geselecteerd\r\n");
+
+                    return;
+                }
+            }
+        }
+        else
+        {
+            touch_was_pressed = 0U;
+        }
+
+        ControllerInput input;
+
+        if (input_read(&input))
+        {
+            game_update_player(
+                &game,
+                &input,
+                opponent_x,
+                opponent_y,
+                player);
+        }
+
+        lcd_draw_clock(PLAYING_PLUNDER);
+
+        multiplayer_receive(&game);
+
+        update_meteor();
+
+        if (current_screen == PLAYING_PLUNDER)
         {
             display_draw_player(&game);
         }
@@ -691,7 +810,7 @@ void game_manager_update(uint32_t opponent_x,
                 case PAUSE_RESUME:
                     debug_send_string("HERVATTEN geselecteerd\r\n");
                     ir_send_resume();
-                    game_manager_receive_resume();
+                    game_manager_receive_resume(current_gamemode);
                     break;
 
                 case PAUSE_MENU:
@@ -759,7 +878,7 @@ void game_manager_update(uint32_t opponent_x,
                         current_meteor_index = 0;
                         next_warning_index = 0;
 
-                        current_screen = PLAYING;
+                        current_screen = PLAYING_SURVIVAL;
                         game_init(&game);
                         lcd_draw_background(game.player1_lives,
                                             game.player2_lives);

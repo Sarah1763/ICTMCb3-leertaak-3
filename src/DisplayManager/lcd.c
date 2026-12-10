@@ -649,6 +649,36 @@ void lcd_draw_lives(int8_t player1_lives, int8_t player2_lives)
     lcd_draw_pause_button();
 }
 
+void lcd_draw_gained_coins(int8_t player1_coins, int8_t player2_coins)
+{
+    int start_x_p1 = 10;
+    int start_x_p1_number = 25;
+    int start_x_p2 = 300;
+    int start_x_p2_number = 290;
+    int start_y_coin = 7;
+    int start_y_number = 9;
+
+    // Oude coins wissen
+    lcd_fill_rect(0, 0, LCD_WIDTH, HUD_HEIGHT, BLACK);
+
+    // Coins tekenen speler 1
+    lcd_draw_coin(start_x_p1, start_y_coin);
+    char coins_buffer_p1[12];
+
+    snprintf(coins_buffer_p1, sizeof(coins_buffer_p1), "%d", player1_coins);
+    lcd_draw_string(start_x_p1_number, start_y_number, coins_buffer_p1, RED, BLACK, 1);
+
+    // Coins tekenen speler 2
+    lcd_draw_coin(start_x_p2, start_y_coin);
+    char coins_buffer_p2[12];
+
+    snprintf(coins_buffer_p2, sizeof(coins_buffer_p2), "%d", player2_coins);
+    lcd_draw_string(start_x_p2_number, start_y_number, coins_buffer_p2, BLUE, BLACK, 1);
+
+    // Pauzeknop opnieuw tekenen
+    lcd_draw_pause_button();
+}
+
 void lcd_draw_hud(int8_t player1_lives, int8_t player2_lives)
 {
     // Achtergrondkleur van de HUD
@@ -668,14 +698,38 @@ void lcd_draw_hud(int8_t player1_lives, int8_t player2_lives)
     lcd_draw_lives(player1_lives, player2_lives);
 }
 
+void lcd_draw_hud_plunder(int8_t player1_coins, int8_t player2_coins)
+{
+    // Achtergrondkleur van de HUD
+    window_begin(0, 0, LCD_WIDTH - 1, HUD_HEIGHT - 1);
+
+    for (int y = 0; y < HUD_HEIGHT; y++)
+    {
+        for (int x = 0; x < LCD_WIDTH; x++)
+        {
+            write_color(BLACK);
+        }
+    }
+
+    end_write();
+
+    // Coins tekenen
+    lcd_draw_gained_coins(player1_coins, player2_coins);
+}
+
 // Tekent klok tijdens het spel
-void lcd_draw_clock(void)
+void lcd_draw_clock(GameScreen game_mode)
 {
     uint32_t seconds;
 
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
     {
-        seconds = game_seconds;
+        if(game_mode == PLAYING_SURVIVAL){
+            seconds = game_seconds;
+        }
+        else {
+            seconds = countdown_seconds;
+        }
     }
 
     uint8_t minutes = (seconds / 60) % 100;
@@ -743,4 +797,48 @@ void lcd_draw_background(int8_t player1_lives, int8_t player2_lives)
 
     // Scherm weer inschakelen
     send_command(0x29);
+}
+
+void lcd_draw_background_plunder(int8_t player1_coins, int8_t player2_coins)
+{
+    // Scherm tijdelijk uitschakelen
+    send_command(0x28);
+
+    // Volledige achtergrond inclusief details tekenen
+    lcd_draw_background_region(0, HUD_HEIGHT, LCD_WIDTH, LCD_HEIGHT - HUD_HEIGHT);
+    lcd_draw_hud_plunder(player1_coins, player2_coins);
+
+    // Scherm weer inschakelen
+    send_command(0x29);
+}
+
+void lcd_draw_coin(int x, int y)
+{
+    // Zwarte buitenrand
+    draw_horizontal_line(x + 3, x + 6, y, BLACK);
+    draw_horizontal_line(x + 1, x + 8, y + 1, BLACK);
+    draw_horizontal_line(x, x + 9, y + 2, BLACK);
+    draw_horizontal_line(x, x + 9, y + 3, BLACK);
+    draw_horizontal_line(x, x + 9, y + 4, BLACK);
+    draw_horizontal_line(x, x + 9, y + 5, BLACK);
+    draw_horizontal_line(x, x + 9, y + 6, BLACK);
+    draw_horizontal_line(x, x + 9, y + 7, BLACK);
+    draw_horizontal_line(x + 1, x + 8, y + 8, BLACK);
+    draw_horizontal_line(x + 3, x + 6, y + 9, BLACK);
+
+    // Gele binnenkant
+    draw_horizontal_line(x + 3, x + 6, y + 1, YELLOW);
+    draw_horizontal_line(x + 1, x + 8, y + 2, YELLOW);
+    draw_horizontal_line(x + 1, x + 8, y + 3, YELLOW);
+    draw_horizontal_line(x + 1, x + 8, y + 4, YELLOW);
+    draw_horizontal_line(x + 1, x + 8, y + 5, YELLOW);
+    draw_horizontal_line(x + 1, x + 8, y + 6, YELLOW);
+    draw_horizontal_line(x + 1, x + 8, y + 7, YELLOW);
+    draw_horizontal_line(x + 3, x + 6, y + 8, YELLOW);
+
+    // Oranje streep
+    draw_horizontal_line(x + 4, x + 5, y + 3, ORANGE);
+    draw_horizontal_line(x + 4, x + 5, y + 4, ORANGE);
+    draw_horizontal_line(x + 4, x + 5, y + 5, ORANGE);
+    draw_horizontal_line(x + 4, x + 5, y + 6, ORANGE);
 }

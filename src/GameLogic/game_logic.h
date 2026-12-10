@@ -13,6 +13,9 @@ typedef struct
     int player1_lives;
     int player2_lives;
 
+    int player1_coins;
+    int player2_coins;
+
     int winner;
 
 } GameState;

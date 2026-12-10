@@ -10,14 +10,15 @@ void game_manager_update(uint32_t opponent_x,
                          uint32_t opponent_y,
                          uint8_t player);
 
-void game_manager_receive_seed(uint16_t seed);
+void game_manager_receive_seed(uint16_t seed, GameScreen game_mode);
 
 void game_manager_receive_pause(void);
 
-void game_manager_receive_resume(void);
+void game_manager_receive_resume(GameScreen game_mode);
 
 void game_manager_receive_stop(void);
 
 extern GameScreen current_screen;
+extern GameScreen current_gamemode;
 
 #endif

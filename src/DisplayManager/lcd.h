@@ -1,6 +1,7 @@
 #ifndef LCD_H
 #define LCD_H
 #include <stdint.h>
+#include "../config.h"
 void lcd_init(void);
 void lcd_fill_screen(uint16_t color);
 void lcd_draw_ball(int x,int y,uint16_t color);
@@ -17,9 +18,7 @@ void draw_trophy(int x, int y, uint16_t color);
 void draw_speaker(int x, int y, uint16_t color);
 void lcd_draw_pause_button(void);
 void lcd_draw_lives(int8_t player1_lives, int8_t player2_lives);
-void lcd_draw_clock(void);
+void lcd_draw_clock(GameScreen game_mode);
 void lcd_draw_clock_game_over(void);
-
 void lcd_draw_lives(int8_t player1_lives, int8_t player2_lives);
-void lcd_draw_clock(void);
 #endif

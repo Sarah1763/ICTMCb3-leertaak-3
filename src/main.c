@@ -30,7 +30,7 @@ int main(void)
         // Seed van de andere console: hetzelfde potje starten
         if (ir_get_seed(&seed))
         {
-            game_manager_receive_seed(seed);
+            game_manager_receive_seed(seed, current_gamemode);
         }
 
         // Pauze, hervatten of stoppen van de andere console
@@ -43,7 +43,7 @@ int main(void)
 
             case IR_CMD_RESUME:
                 debug_send_string("HERVATTEN ontvangen\r\n");
-                game_manager_receive_resume();
+                game_manager_receive_resume(PLAYING_PLUNDER);
                 break;
 
             case IR_CMD_STOP:

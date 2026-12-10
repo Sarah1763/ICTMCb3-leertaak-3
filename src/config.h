@@ -24,6 +24,7 @@
 #define YELLOW  0xFFE0
 #define CYAN    0x07FF
 #define MAGENTA 0xF81F
+#define ORANGE  0xFD20
 
 #define PLAYER1_COLOR     0xE1E7
 #define PLAYER1_SHADOW    0x9124
@@ -87,7 +88,8 @@ extern uint8_t opponent_received;
 typedef enum
 {
     MENU,
-    PLAYING,
+    PLAYING_SURVIVAL,
+    PLAYING_PLUNDER,
     GAMEOVER,
     PAUSED
 } GameScreen;

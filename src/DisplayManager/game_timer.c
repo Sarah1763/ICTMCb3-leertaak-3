@@ -8,6 +8,10 @@ volatile uint32_t game_seconds = 0;
 static volatile uint16_t millisecond_counter = 0;
 static volatile uint8_t game_timer_running = 0;
 
+volatile uint32_t countdown_seconds = 0;
+static volatile uint16_t countdown_milliseconds = 0;
+static volatile uint8_t countdown_running = 0;
+
 void game_timer_init(void)
 {
     // Timer2 stoppen
@@ -30,6 +34,8 @@ void game_timer_init(void)
 ISR(TIMER2_COMPA_vect)
 {
     ir_tick_1ms();
+
+    // Stopwatch
     if (game_timer_running)
     {
         millisecond_counter++;
@@ -38,6 +44,27 @@ ISR(TIMER2_COMPA_vect)
         {
             millisecond_counter = 0;
             game_seconds++;
+        }
+    }
+
+    // Countdown
+    if (countdown_running)
+    {
+        if (countdown_milliseconds > 0)
+        {
+            countdown_milliseconds--;
+        }
+        else
+        {
+            if (countdown_seconds > 0)
+            {
+                countdown_seconds--;
+                countdown_milliseconds = 999;
+            }
+            else
+            {
+                countdown_running = 0;
+            }
         }
     }
 }
@@ -107,3 +134,54 @@ void game_timer_get_time(uint32_t *seconds,
         *milliseconds = millisecond_counter;
     }
 }
+
+void countdown_start(uint16_t minutes)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        countdown_seconds = (uint32_t)minutes * 60U;
+        countdown_milliseconds = 0U;
+        countdown_running = 1U;
+    }
+}
+
+void countdown_stop(void)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        countdown_running = 0U;
+    }
+}
+
+void countdown_resume(void)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        if (countdown_seconds > 0 || countdown_milliseconds > 0)
+        {
+            countdown_running = 1U;
+        }
+    }
+}
+
+uint32_t countdown_get_seconds(void)
+{
+    uint32_t seconds;
+
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        seconds = countdown_seconds;
+    }
+
+    return seconds;
+}
+
+void countdown_get_time(uint32_t *seconds, uint16_t *milliseconds)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        *seconds = countdown_seconds;
+        *milliseconds = countdown_milliseconds;
+    }
+}
+

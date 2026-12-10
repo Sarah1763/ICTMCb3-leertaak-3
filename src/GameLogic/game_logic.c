@@ -36,6 +36,9 @@ void game_init(GameState *game)
     game->player2_y = LCD_HEIGHT / 2;
     game->player1_lives = START_LIVES;
     game->player2_lives = START_LIVES;
+
+    game->player1_coins = 1;
+    game->player2_coins = 3;
 }
 
 // update de positie van een bal als het speler 1 is wordt de joystick data gebruikt om positie te berekenen.
@@ -105,16 +108,12 @@ void game_update_player(GameState *game, const ControllerInput *input,
     {
         *y = BALL_MAX_Y;
     }
-
-    if(switch_pressed()){
-        game_live_down(game, PLAYER_SELF);
-    }
 }
 
 void game_live_down(GameState *game, int8_t player)
 {
     // Voorkom schade wanneer het spel afgelopen is
-    if (current_screen != PLAYING)
+    if (current_screen != PLAYING_SURVIVAL)
     {
         return;
     }

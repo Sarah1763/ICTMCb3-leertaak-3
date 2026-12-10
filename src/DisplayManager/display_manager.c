@@ -87,7 +87,7 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
         }
     }
 
-    if(ir_is_connected()) {
+    // if(ir_is_connected()) {
         // Plunder
         if (x >= 25 && x <= 155 &&
             y >= 175 && y <= 220)
@@ -115,7 +115,7 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
         {
             return MENU_VOLUME;
         }
-    }
+    // }
 
     return MENU_NONE;
 }
