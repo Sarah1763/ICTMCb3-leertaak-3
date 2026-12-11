@@ -16,7 +16,8 @@ typedef enum
     MENU_PLUNDER,
     MENU_SURVIVAL,
     MENU_HIGHSCORE,
-    MENU_VOLUME
+    MENU_VOLUME,
+    MENU_DISCONNECT
 } MenuAction;
 
 typedef enum
