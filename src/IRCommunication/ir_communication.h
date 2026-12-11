@@ -20,6 +20,8 @@ void ir_init(void);
 
 void ir_become_host(void);
 
+void ir_disconnect(void);
+
 void ir_tick_1ms(void);
 
 void ir_set_my_state(const IrPlayerState *state);
