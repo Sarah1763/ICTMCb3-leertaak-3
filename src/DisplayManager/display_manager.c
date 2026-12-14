@@ -3,6 +3,9 @@
 #include "background.h"
 #include "../config.h"
 #include "IRCommunication/ir_communication.h"
+#include "../GameLogic/meteor_logic.h"
+#include "meteor.h"
+#include "game_timer.h"
 
 // Markeert dat er nog geen vorige positie is voor eerste frame
 #define NO_POSITION (-1)
@@ -86,7 +89,7 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
             return MENU_CONNECT;
         }
     }
-
+  
     if(ir_is_connected()) {
         // Plunder
         if (x >= 25 && x <= 155 &&
@@ -119,6 +122,56 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
 
     return MENU_NONE;
 }
+// Herstel actieve meteorietwaarschuwingen bij overlap
+// met een oude spelerpositie.
+static void restore_meteor_warnings(int x, int y)
+{
+    uint32_t elapsed_seconds;
+    uint16_t elapsed_milliseconds;
+
+    game_timer_get_time(
+        &elapsed_seconds,
+        &elapsed_milliseconds
+    );
+
+    const int overlap_distance =
+        METEOR_RADIUS + BALL_RADIUS;
+
+    uint16_t meteor_count = meteor_get_count();
+
+    for (uint16_t i = 0; i < meteor_count; i++)
+    {
+        const MeteorEvent *meteor =
+            meteor_get_event(i);
+
+        MeteorState state = meteor_get_state(
+            meteor,
+            elapsed_seconds,
+            elapsed_milliseconds
+        );
+
+        if (state != METEOR_WARNING)
+        {
+            continue;
+        }
+
+        int dx = (int)meteor->x - x;
+        int dy = (int)meteor->y - y;
+
+        // Controleer of de oude spelerpositie
+        // overlapt met de waarschuwing.
+        if (dx >= -overlap_distance &&
+            dx <= overlap_distance &&
+            dy >= -overlap_distance &&
+            dy <= overlap_distance)
+        {
+            lcd_draw_meteor_warning(
+                meteor->x,
+                meteor->y
+            );
+        }
+    }
+}
 
 // tekent beide spelers
 void display_draw_player(const GameState *game)
@@ -144,6 +197,21 @@ void display_draw_player(const GameState *game)
             BALL_RADIUS * 2 + 1,
             BALL_RADIUS * 2 + 1
         );
+    }
+    // Herstel waarschuwingen onder de oude positie van speler 1.
+    if (old_x1 != NO_POSITION
+        && (old_x1 != game->player_x ||
+            old_y1 != game->player_y))
+    {
+        restore_meteor_warnings(old_x1, old_y1);
+    }
+
+    // Herstel waarschuwingen onder de oude positie van speler 2.
+    if (old_x2 != NO_POSITION
+        && (old_x2 != game->player2_x ||
+            old_y2 != game->player2_y))
+    {
+        restore_meteor_warnings(old_x2, old_y2);
     }
 
     // Bewegingsrichting speler 1 bepalen
