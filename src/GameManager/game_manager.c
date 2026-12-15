@@ -544,9 +544,9 @@ void game_manager_update(uint32_t opponent_x,
                         touch_x,
                         touch_y);
 
-                // CONNECT mag altijd, de andere knoppen alleen als je host bent
-                if (action != MENU_CONNECT &&
-                    action != MENU_DISCONNECT &&
+                // Plunder en Survival mag alleen de host kiezen, de rest
+                // (CONNECT, DISCONNECT, HIGHSCORE, VOLUME) mag iedereen
+                if ((action == MENU_PLUNDER || action == MENU_SURVIVAL) &&
                     !ir_is_host())
                 {
                     debug_send_string("Alleen de host kan dit kiezen\r\n");
@@ -562,6 +562,43 @@ void game_manager_update(uint32_t opponent_x,
                 switch (action)
                 {
                 case MENU_CONNECT:
+                        //// TEMP HAAL WEG
+                        //// TEMP HAAL WEG
+                        //// TEMP HAAL WEG
+                        //// TEMP HAAL WEG
+                        ir_become_host(); //// TEMP HAAL WEG
+                        connect_pressed = 1;
+                        // Voorkom een ongeldige seed
+                        if (meteor_seed == 0)
+                        {
+                            meteor_seed = 1;
+                        }
+
+                        // Verstuur de seed naar de andere Arduino
+                        ir_send_seed(meteor_seed);
+
+                        debug_send_string("Seed verstuurd: ");
+                        debug_send_number(meteor_seed);
+                        debug_send_string("\r\n");
+
+                        // Genereer de meteorietplanning
+                        meteor_generate_planning(meteor_seed);
+
+                        // Reset de meteorietstatus
+                        reset_meteor_status();
+
+                        current_screen = PLAYING;
+
+                        lcd_draw_background(
+                            game.player1_lives,
+                            game.player2_lives);
+
+                        game_timer_start();
+                        //// TEMP HAAL WEG
+                        //// TEMP HAAL WEG
+                        //// TEMP HAAL WEG
+                        //// TEMP HAAL WEG
+                        //// TEMP HAAL WEG
                     if (connect_pressed && !ir_is_connected())
                     {
                         ir_stop_connecting();
@@ -617,12 +654,8 @@ void game_manager_update(uint32_t opponent_x,
 
                     break;
 
-                    case MENU_HIGHSCORE:
-                        game_manager_receive_highscore();
-                        break;
                 case MENU_HIGHSCORE:
-                    debug_send_string(
-                        "HIGHSCORE geselecteerd\r\n");
+                    game_manager_receive_highscore();
                     break;
 
                 case MENU_VOLUME:
@@ -754,7 +787,8 @@ void game_manager_update(uint32_t opponent_x,
     }
 
     // HIGHSCORE
-    if (current_screen == HIGHSCORE) {
+    if (current_screen == HIGHSCORE)
+    {
         if (!loaded_highscore_screen)
         {
             loaded_highscore_screen = 1U;
@@ -772,13 +806,13 @@ void game_manager_update(uint32_t opponent_x,
 
                 switch (action)
                 {
-                    case HIGHSCORE_MENU:
-                        debug_send_string("HOOFDMENU geselecteerd\r\n");
-                        game_manager_receive_stop_highscore();
-                        break;
+                case HIGHSCORE_MENU:
+                    debug_send_string("HOOFDMENU geselecteerd\r\n");
+                    game_manager_receive_stop_highscore();
+                    break;
 
-                    default:
-                        break;
+                default:
+                    break;
                 }
             }
         }
@@ -786,6 +820,7 @@ void game_manager_update(uint32_t opponent_x,
         {
             touch_was_pressed = 0U;
         }
+
         return;
     }
 
