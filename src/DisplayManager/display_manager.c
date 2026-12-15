@@ -8,6 +8,7 @@
 #define NO_POSITION (-1)
 
 #define BACKGROUND_COLOR BLACK
+#define DISABLED_BUTTON_COLOR 0x7BEF
 
 // Laatst getekende posities word bewaard tussen aanroepen.
 // Zodat we alleen de oude ball verwijderen en niet telkens helescherm refreshen.
@@ -23,6 +24,29 @@ void display_init(void)
     lcd_init();
 }
 
+// Tekent de menuknoppen op basis van de hoststatus
+static void display_draw_menu_buttons(void)
+{
+    uint16_t button_color = ir_is_host() ? WHITE : DISABLED_BUTTON_COLOR;
+    uint16_t trophy_color = ir_is_host() ? YELLOW : DISABLED_BUTTON_COLOR;
+
+    // Knop voor gamemode plunder
+    lcd_draw_rect(25, 175, 130, 45, button_color);
+    lcd_draw_string(46, 190, "PLUNDER", button_color, BLACK, 2);
+
+    // Knop voor gamemode survival
+    lcd_draw_rect(165, 175, 130, 45, button_color);
+    lcd_draw_string(180, 190, "SURVIVAL", button_color, BLACK, 2);
+
+    // Knop voor highscores
+    lcd_draw_rect(240, 10, 32, 32, trophy_color);
+    draw_trophy(240, 13, trophy_color);
+
+    // Knop voor volume
+    lcd_draw_rect(280, 10, 32, 32, button_color);
+    draw_speaker(280, 13, button_color);
+}
+
 void display_draw_menu(void)
 {
     lcd_fill_screen(BLACK);
@@ -36,21 +60,8 @@ void display_draw_menu(void)
     lcd_draw_rect(35, 115, 250, 35, WHITE);
     lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
 
-    // Knop voor gamemode plunder
-    lcd_draw_rect(25, 175, 130, 45, WHITE);
-    lcd_draw_string(46, 190, "PLUNDER", WHITE, BLACK, 2);
+    display_draw_menu_buttons();
 
-    // Knop voor gamemode survival
-    lcd_draw_rect(165, 175, 130, 45, WHITE);
-    lcd_draw_string(180, 190, "SURVIVAL", WHITE, BLACK, 2);
-
-    // Knop voor highscores
-    lcd_draw_rect(240, 10, 32, 32, YELLOW);
-    draw_trophy(240, 13, YELLOW);
-
-    // Knop voor volume
-    lcd_draw_rect(280, 10, 32, 32, WHITE);
-    draw_speaker(280, 13, WHITE);
 }
 
 // Alle teksten zijn 16 tekens, zodat de nieuwe de oude helemaal bedekt.
@@ -85,6 +96,8 @@ void display_draw_connection_status(ConnectionStatus status)
         lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
         break;
     }
+    
+        display_draw_menu_buttons();
 }
 
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
