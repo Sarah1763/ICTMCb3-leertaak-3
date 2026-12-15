@@ -516,7 +516,9 @@ void game_manager_update(uint32_t opponent_x,
                         touch_y);
 
                 // CONNECT mag altijd, de andere knoppen alleen als je host bent
-                if (action != MENU_CONNECT && !ir_is_host())
+                if (action != MENU_CONNECT &&
+                    action != MENU_DISCONNECT &&
+                    !ir_is_host())
                 {
                     debug_send_string("Alleen de host kan dit kiezen\r\n");
                     return;
@@ -543,6 +545,12 @@ void game_manager_update(uint32_t opponent_x,
                         connect_pressed = 1;
                     }
                     break;
+
+                case MENU_DISCONNECT:
+                    ir_disconnect();
+                    connect_pressed = 0;
+                    break;
+
 
                 case MENU_PLUNDER:
                     debug_send_string(

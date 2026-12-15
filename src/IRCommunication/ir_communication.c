@@ -10,6 +10,7 @@
 
 static volatile uint8_t is_host = 0;
 static volatile uint8_t ms_without_reply = 0;
+static volatile uint8_t disconnect_requested = 0;
 
 // Brievenbus: wat ik verstuur
 static volatile IrPlayerState my_state;
@@ -131,6 +132,11 @@ static void start_my_turn(void)
 // Wordt door de ontvanger aangeroepen (vanuit een interrupt-functie).
 void ir_frame_received(uint32_t frame)
 {
+    if (disconnect_requested)
+    {
+        return;
+    }
+
     if ((frame & IR_CHECKSUM_MASK) == calculate_checksum(frame))
     {
         uint8_t type = (frame >> IR_TYPE_SHIFT) & IR_TYPE_MASK;
@@ -189,7 +195,7 @@ void ir_tick_1ms(void)
     {
         ms_since_valid_frame++;
     }
-    if (is_host && !ir_transmitter_is_busy())
+    if (is_host && !disconnect_requested && !ir_transmitter_is_busy())
     {
         ms_without_reply++;
 
@@ -211,11 +217,32 @@ void ir_become_host(void)
 {
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
     {
+        disconnect_requested = 0;
         if (!is_host)
         {
             ms_without_reply = IR_HOST_TIMEOUT_MS; // begint binnen 1 ms
             is_host = 1;
         }
+    }
+}
+
+void ir_disconnect(void)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        disconnect_requested = 1;
+        is_host = 0;
+        ms_without_reply = 0;
+        ms_since_valid_frame = IR_CONNECTED_TIMEOUT_MS;
+
+        in_game = 0;
+        seed_pending = 0;
+        command_repeats = 0;
+
+        other_state_new = 0;
+        received_seed_new = 0;
+        received_command = IR_CMD_NONE;
+        last_command_value = 0xFF;
     }
 }
 
@@ -301,7 +328,8 @@ uint8_t ir_is_connected(void)
 
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
     {
-        result = ms_since_valid_frame < IR_CONNECTED_TIMEOUT_MS;
+        result = !disconnect_requested &&
+                 ms_since_valid_frame < IR_CONNECTED_TIMEOUT_MS;
     }
 
     return result;

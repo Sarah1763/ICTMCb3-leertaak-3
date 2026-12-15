@@ -78,8 +78,7 @@ void display_draw_connection_status(ConnectionStatus status)
         {
             lcd_draw_string(10, 10, "O VERBONDEN     ", GREEN, BLACK, 1);
         }
-        lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
-
+        lcd_draw_string(40, 125, "VERBINDING VERBREKEN", WHITE, BLACK, 2);
         break;
 
     case CONNECTION_SEARCHING:
@@ -102,14 +101,16 @@ void display_draw_connection_status(ConnectionStatus status)
 
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
 {
-    if (!ir_is_connected())
+    // Verbinden of verbinding verbreken
+    if (x >= 35 && x <= 285 &&
+        y >= 115 && y <= 150)
     {
-        // Verbinden
-        if (x >= 35 && x <= 285 &&
-            y >= 115 && y <= 150)
+        if (ir_is_connected())
         {
-            return MENU_CONNECT;
+            return MENU_DISCONNECT;
         }
+
+        return MENU_CONNECT;
     }
 
     if (ir_is_connected())
