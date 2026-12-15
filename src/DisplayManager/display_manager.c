@@ -290,14 +290,18 @@ void display_draw_game_over_screen(const GameState *game)
     // Titel
     lcd_draw_string(79, 30, "GAME OVER", RED, BLACK, 3);
 
-    // Winnaar
-    if (game->winner == PLAYER_SELF)
+    // Spelresultaat
+    if (game->game_result == GAME_RESULT_DRAW)
+    {
+        lcd_draw_string(136, 65, "DRAW", YELLOW, BLACK, 2);
+    }
+    else if (game->winner == PLAYER_SELF)
     {
         lcd_draw_string(120, 65, "YOU WIN", GREEN, BLACK, 2);
     }
-    else
+    else if (game->winner == PLAYER_OPPONENT)
     {
-        lcd_draw_string(120, 65, "YOU LOSE", GREEN, BLACK, 2);
+        lcd_draw_string(120, 65, "YOU LOSE", RED, BLACK, 2);
     }
 
     // Klok met de gespeelde tijd
@@ -314,6 +318,7 @@ void display_draw_game_over_screen(const GameState *game)
     player1_direction = PLAYER_RIGHT;
     player2_direction = PLAYER_LEFT;
 }
+
 
 GameoverAction display_game_over_handle_touch(uint16_t x, uint16_t y)
 {

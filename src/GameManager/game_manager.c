@@ -522,7 +522,6 @@ void game_manager_update(uint32_t opponent_x,
                 {
                     debug_send_string("Alleen de host kan dit kiezen\r\n");
                     return;
-                    
                 }
                 // Spel starten mag alleen als beide consoles verbonden zijn
                 if ((action == MENU_SURVIVAL || action == MENU_PLUNDER) && !ir_is_connected())
@@ -550,7 +549,6 @@ void game_manager_update(uint32_t opponent_x,
                     ir_disconnect();
                     connect_pressed = 0;
                     break;
-
 
                 case MENU_PLUNDER:
                     debug_send_string(
@@ -666,6 +664,9 @@ void game_manager_update(uint32_t opponent_x,
         multiplayer_receive(&game);
 
         update_meteor();
+
+        // Controleer of het spel afgelopen is
+        game_check_over(&game);
 
         if (current_screen == PLAYING)
         {
