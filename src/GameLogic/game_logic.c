@@ -156,6 +156,7 @@ void game_live_down(GameState *game, int8_t player)
 }
 
 
+
 void game_check_over(GameState *game)
 {
     if (current_screen != PLAYING)
@@ -202,7 +203,17 @@ void game_check_over(GameState *game)
                 game->game_result = GAME_RESULT_PLAYER2;
                 game->winner = PLAYER_OPPONENT;
             }
-            else
+
+            // Sudden Death starten bij gelijke score
+            else if (!game->sudden_death_active)
+            {
+                game->sudden_death_active = 1;
+                game->sudden_death_start = elapsed_seconds;
+            }
+
+            // Gelijkspel na 45 seconden Sudden Death
+            else if (elapsed_seconds - game->sudden_death_start
+                     >= SUDDEN_DEATH_DURATION_SECONDS)
             {
                 game->game_result = GAME_RESULT_DRAW;
                 game->winner = PLAYER_NONE;
@@ -210,9 +221,12 @@ void game_check_over(GameState *game)
         }
     }
 
+    // Spel beëindigen wanneer een resultaat bekend is
     if (game->game_result != GAME_RESULT_NONE)
     {
+        game->sudden_death_active = 0;
         game_timer_stop();
         current_screen = GAMEOVER;
     }
 }
+
