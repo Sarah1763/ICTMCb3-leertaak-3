@@ -41,6 +41,8 @@ void game_init(GameState *game)
     game->game_result = GAME_RESULT_NONE;
     game->winner = PLAYER_NONE;
 
+    game->plunder_duration_seconds = 0;
+
     game->player1_coins = 0;
     game->player2_coins = 0;
 
@@ -179,6 +181,32 @@ void game_check_over(GameState *game)
         {
             game->game_result = GAME_RESULT_PLAYER1;
             game->winner = PLAYER_SELF;
+        }
+    }
+
+    // Game Over-conditie voor Plunder
+    else if (game->game_mode == GAME_MODE_PLUNDER)
+    {
+        uint32_t elapsed_seconds = game_timer_get_seconds();
+
+        if (game->plunder_duration_seconds > 0 &&
+            elapsed_seconds >= game->plunder_duration_seconds)
+        {
+            if (game->player1_coins > game->player2_coins)
+            {
+                game->game_result = GAME_RESULT_PLAYER1;
+                game->winner = PLAYER_SELF;
+            }
+            else if (game->player2_coins > game->player1_coins)
+            {
+                game->game_result = GAME_RESULT_PLAYER2;
+                game->winner = PLAYER_OPPONENT;
+            }
+            else
+            {
+                game->game_result = GAME_RESULT_DRAW;
+                game->winner = PLAYER_NONE;
+            }
         }
     }
 

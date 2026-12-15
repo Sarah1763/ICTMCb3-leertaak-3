@@ -34,6 +34,8 @@ typedef struct
     GameMode game_mode;
     GameResult game_result;
 
+    uint32_t plunder_duration_seconds;
+
     uint16_t player1_coins;
     uint16_t player2_coins;
 
@@ -46,5 +48,4 @@ void game_init(GameState *game);
 void game_update_player(GameState *g, const ControllerInput *i, uint32_t opponent_x, uint32_t opponent_y, int8_t player);
 void game_live_down(GameState *game, int8_t player);
 void game_check_over(GameState *game);
-
 #endif
