@@ -123,8 +123,7 @@ static void update_meteor(void)
 
     game_timer_get_time(
         &elapsed_seconds,
-        &elapsed_milliseconds
-    );
+        &elapsed_milliseconds);
 
     uint16_t meteor_count = meteor_get_count();
 
@@ -142,8 +141,7 @@ static void update_meteor(void)
         MeteorState state = meteor_get_state(
             meteor,
             elapsed_seconds,
-            elapsed_milliseconds
-        );
+            elapsed_milliseconds);
 
         if (state == METEOR_WAITING)
         {
@@ -154,8 +152,7 @@ static void update_meteor(void)
         {
             lcd_draw_meteor_warning(
                 meteor->x,
-                meteor->y
-            );
+                meteor->y);
         }
 
         next_warning_index++;
@@ -169,15 +166,13 @@ static void update_meteor(void)
     MeteorState group_state = meteor_get_state(
         first_meteor,
         elapsed_seconds,
-        elapsed_milliseconds
-    );
+        elapsed_milliseconds);
 
     // Animeer de vallende meteorieten
     if (group_state == METEOR_FALLING)
     {
         uint16_t current_frame =
-            (elapsed_milliseconds / METEOR_FRAME_INTERVAL_MS)
-            * METEOR_FRAME_INTERVAL_MS;
+            (elapsed_milliseconds / METEOR_FRAME_INTERVAL_MS) * METEOR_FRAME_INTERVAL_MS;
 
         if (current_frame != last_meteor_frame)
         {
@@ -191,8 +186,7 @@ static void update_meteor(void)
 
                     clear_meteor_position(
                         meteor->x,
-                        meteor->y
-                    );
+                        meteor->y);
                 }
 
                 next_falling_index = meteor_count;
@@ -213,8 +207,7 @@ static void update_meteor(void)
                         meteor,
                         last_meteor_frame,
                         &old_x,
-                        &old_y
-                    );
+                        &old_y);
 
                     clear_meteor_position(old_x, old_y);
                 }
@@ -233,8 +226,7 @@ static void update_meteor(void)
                     meteor,
                     current_frame,
                     &x,
-                    &y
-                );
+                    &y);
 
                 lcd_draw_meteor(x, y);
             }
@@ -264,8 +256,7 @@ static void update_meteor(void)
                         meteor,
                         last_meteor_frame,
                         &old_x,
-                        &old_y
-                    );
+                        &old_y);
 
                     clear_meteor_position(old_x, old_y);
                 }
@@ -273,8 +264,7 @@ static void update_meteor(void)
                 {
                     clear_meteor_position(
                         meteor->x,
-                        meteor->y
-                    );
+                        meteor->y);
                 }
             }
 
@@ -331,8 +321,7 @@ static void update_meteor(void)
 
                     clear_meteor_position(
                         meteor->x,
-                        meteor->y
-                    );
+                        meteor->y);
                 }
 
                 // Teken alle nieuwe explosieframes
@@ -344,8 +333,7 @@ static void update_meteor(void)
                     lcd_draw_meteor_explosion(
                         meteor->x,
                         meteor->y,
-                        explosion_frame
-                    );
+                        explosion_frame);
                 }
 
                 last_explosion_frame = explosion_frame;
@@ -363,8 +351,7 @@ static void update_meteor(void)
 
             clear_meteor_position(
                 meteor->x,
-                meteor->y
-            );
+                meteor->y);
 
             current_meteor_index++;
         }
@@ -400,8 +387,8 @@ static void redraw_active_meteors(void)
         }
         else if (state == METEOR_IMPACT)
         {
-            uint8_t frame = milliseconds < EXPLOSION_GROW_MS ? 0 :
-                            milliseconds < EXPLOSION_FADE_MS ? 1 : 2;
+            uint8_t frame = milliseconds < EXPLOSION_GROW_MS ? 0 : milliseconds < EXPLOSION_FADE_MS ? 1
+                                                                                                    : 2;
             lcd_draw_meteor_explosion(meteor->x, meteor->y, frame);
         }
     }
@@ -477,7 +464,7 @@ void game_manager_receive_stop(void)
     current_screen = MENU;
     touch_was_pressed = 1U;
     game_timer_stop();
-    ir_end_game();      // anders negeert de andere console de volgende seed
+    ir_end_game(); // anders negeert de andere console de volgende seed
     game_init(&game);
     display_reset();
     display_draw_menu();
@@ -555,22 +542,42 @@ void game_manager_update(uint32_t opponent_x,
                 MenuAction action =
                     display_menu_handle_touch(
                         touch_x,
-                        touch_y
-                    );
+                        touch_y);
 
-                // Plunder en Survival mag alleen de host kiezen, de rest mag iedereen
-                if ((action == MENU_PLUNDER || action == MENU_SURVIVAL) && !ir_is_host())
+                // CONNECT mag altijd, de andere knoppen alleen als je host bent
+                if (action != MENU_CONNECT &&
+                    action != MENU_DISCONNECT &&
+                    !ir_is_host())
                 {
                     debug_send_string("Alleen de host kan dit kiezen\r\n");
+                    return;
+                }
+                // Spel starten mag alleen als beide consoles verbonden zijn
+                if ((action == MENU_SURVIVAL || action == MENU_PLUNDER) && !ir_is_connected())
+                {
+                    debug_send_string("Geen verbinding met andere console\r\n");
                     return;
                 }
 
                 switch (action)
                 {
-                    case MENU_CONNECT:
+                case MENU_CONNECT:
+                    if (connect_pressed && !ir_is_connected())
+                    {
+                        ir_stop_connecting();
+                        connect_pressed = 0;
+                    }
+                    else if (!ir_is_connected())
+                    {
                         ir_become_host();
                         connect_pressed = 1;
-                        break;
+                    }
+                    break;
+
+                case MENU_DISCONNECT:
+                    ir_disconnect();
+                    connect_pressed = 0;
+                    break;
 
                 case MENU_PLUNDER:
                     debug_send_string(
@@ -613,15 +620,18 @@ void game_manager_update(uint32_t opponent_x,
                     case MENU_HIGHSCORE:
                         game_manager_receive_highscore();
                         break;
+                case MENU_HIGHSCORE:
+                    debug_send_string(
+                        "HIGHSCORE geselecteerd\r\n");
+                    break;
 
-                    case MENU_VOLUME:
-                        debug_send_string(
-                            "VOLUME geselecteerd\r\n"
-                        );
-                        break;
+                case MENU_VOLUME:
+                    debug_send_string(
+                        "VOLUME geselecteerd\r\n");
+                    break;
 
-                    default:
-                        break;
+                default:
+                    break;
                 }
             }
         }
@@ -686,6 +696,9 @@ void game_manager_update(uint32_t opponent_x,
         multiplayer_receive(&game);
 
         update_meteor();
+
+        // Controleer of het spel afgelopen is
+        game_check_over(&game);
 
         if (current_screen == PLAYING)
         {
@@ -796,38 +809,37 @@ void game_manager_update(uint32_t opponent_x,
                 GameoverAction action =
                     display_game_over_handle_touch(
                         touch_x,
-                        touch_y
-                    );
+                        touch_y);
 
                 switch (action)
                 {
-                    case GAMEOVER_PLAY_AGAIN:
-                        if (!ir_is_host())
-                        {
-                            debug_send_string("Alleen de host kan dit kiezen\r\n");
-                            break;
-                        }
-
-                        debug_send_string("PLAY AGAIN geselecteerd\r\n");
-
-                        // Nieuwe seed, zodat beide consoles hetzelfde
-                        // nieuwe potje spelen
-                        meteor_seed++;
-                        if (meteor_seed == 0)
-                        {
-                            meteor_seed = 1;
-                        }
-                        ir_send_seed(meteor_seed);
-                        meteor_generate_planning(meteor_seed);
-                        current_meteor_index = 0;
-                        next_warning_index = 0;
-
-                        current_screen = PLAYING;
-                        game_init(&game);
-                        lcd_draw_background(game.player1_lives,
-                                            game.player2_lives);
-                        game_timer_start();
+                case GAMEOVER_PLAY_AGAIN:
+                    if (!ir_is_host())
+                    {
+                        debug_send_string("Alleen de host kan dit kiezen\r\n");
                         break;
+                    }
+
+                    debug_send_string("PLAY AGAIN geselecteerd\r\n");
+
+                    // Nieuwe seed, zodat beide consoles hetzelfde
+                    // nieuwe potje spelen
+                    meteor_seed++;
+                    if (meteor_seed == 0)
+                    {
+                        meteor_seed = 1;
+                    }
+                    ir_send_seed(meteor_seed);
+                    meteor_generate_planning(meteor_seed);
+                    current_meteor_index = 0;
+                    next_warning_index = 0;
+
+                    current_screen = PLAYING;
+                    game_init(&game);
+                    lcd_draw_background(game.player1_lives,
+                                        game.player2_lives);
+                    game_timer_start();
+                    break;
 
                 case GAMEOVER_MENU:
                     debug_send_string(
@@ -837,8 +849,8 @@ void game_manager_update(uint32_t opponent_x,
 
                     game_init(&game);
 
-                        display_draw_menu();
-                        shown_status = CONNECTION_NOT_CONNECTED;
+                    display_draw_menu();
+                    shown_status = CONNECTION_NOT_CONNECTED;
 
                     break;
 

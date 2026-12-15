@@ -55,14 +55,4 @@ void multiplayer_receive(GameState *g)
         g->player2_lives = other.lives;
         lcd_draw_lives(g->player1_lives, g->player2_lives);
     }
-
-    if (other.lives == 0)
-    {
-        // gewonnen melding
-        game_timer_stop();
-        g->winner = PLAYER_SELF;
-        current_screen = GAMEOVER;
-    }
-
-
 }
