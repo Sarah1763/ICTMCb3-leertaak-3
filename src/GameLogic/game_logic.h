@@ -2,7 +2,23 @@
 #define GAME_LOGIC_H
 #include <stdint.h>
 #include "../InputHandler/input_handler.h"
+
+typedef enum
+{
+    GAME_MODE_SURVIVAL,
+    GAME_MODE_PLUNDER
+} GameMode;
+
+typedef enum
+{
+    GAME_RESULT_NONE,
+    GAME_RESULT_PLAYER1,
+    GAME_RESULT_PLAYER2,
+    GAME_RESULT_DRAW
+} GameResult;
+
 typedef struct
+
 {
     int player_x;
     int player_y;
@@ -15,9 +31,20 @@ typedef struct
 
     int winner;
 
+    GameMode game_mode;
+    GameResult game_result;
+
+    uint16_t player1_coins;
+    uint16_t player2_coins;
+
+    uint8_t sudden_death_active;
+    uint32_t sudden_death_start;
+
 } GameState;
 
 void game_init(GameState *game);
-void game_update_player(GameState *g, const ControllerInput *i, uint32_t opponent_x , uint32_t opponent_y, int8_t player);
+void game_update_player(GameState *g, const ControllerInput *i, uint32_t opponent_x, uint32_t opponent_y, int8_t player);
 void game_live_down(GameState *game, int8_t player);
+void game_check_over(GameState *game);
+
 #endif
