@@ -6,15 +6,15 @@
 #include <avr/interrupt.h>
 #include <util/atomic.h>
 
-#define CHECKSUM_GROUPS ((IR_FRAME_BITS - 4) / 4)  // 7 groepjes van 4
+#define CHECKSUM_GROUPS ((IR_FRAME_BITS - 4) / 4) // 7 groepjes van 4
 
 static volatile uint8_t is_host = 0;
 static volatile uint8_t ms_without_reply = 0;
 
 // Brievenbus: wat ik verstuur
 static volatile IrPlayerState my_state;
-static volatile uint8_t  in_game = 0;      // 1 = ik heb een seed
-static volatile uint8_t  seed_pending = 0; // 1 = ander heeft hem nog niet
+static volatile uint8_t in_game = 0;      // 1 = ik heb een seed
+static volatile uint8_t seed_pending = 0; // 1 = ander heeft hem nog niet
 static volatile uint16_t seed_to_send = 0;
 
 /*
@@ -25,22 +25,22 @@ static volatile uint16_t seed_to_send = 0;
  * Elk commando wordt een paar beurten herhaald, voor als er een frame
  * mislukt.
  */
-#define IR_COMMAND_MASK      0x03
+#define IR_COMMAND_MASK 0x03
 #define IR_COMMAND_SEQ_SHIFT 2
-#define IR_COMMAND_SEQ_MASK  0x0F
-#define IR_COMMAND_REPEATS   5
+#define IR_COMMAND_SEQ_MASK 0x0F
+#define IR_COMMAND_REPEATS 5
 
-static uint8_t command_seq = 0;                    // alleen buiten interrupts
-static volatile uint8_t command_to_send = 0;       // commando + volgnummer
-static volatile uint8_t command_repeats = 0;       // nog zo vaak versturen
+static uint8_t command_seq = 0;              // alleen buiten interrupts
+static volatile uint8_t command_to_send = 0; // commando + volgnummer
+static volatile uint8_t command_repeats = 0; // nog zo vaak versturen
 
 // Brievenbus: wat ik ontving
 static volatile IrPlayerState other_state;
-static volatile uint8_t  other_state_new = 0;
+static volatile uint8_t other_state_new = 0;
 static volatile uint16_t received_seed = 0;
-static volatile uint8_t  received_seed_new = 0;
-static volatile uint8_t  received_command = IR_CMD_NONE;
-static volatile uint8_t  last_command_value = 0xFF; // nog niets ontvangen
+static volatile uint8_t received_seed_new = 0;
+static volatile uint8_t received_command = IR_CMD_NONE;
+static volatile uint8_t last_command_value = 0xFF; // nog niets ontvangen
 
 static volatile uint16_t frames_ok = 0, frames_bad = 0; // voor stap 10
 
@@ -122,7 +122,7 @@ static void start_my_turn(void)
     }
     else
     {
-        frame = make_state_frame();             // normaal
+        frame = make_state_frame(); // normaal
     }
 
     ir_transmitter_start(frame, IR_REPLY_DELAY_US);
@@ -224,6 +224,16 @@ void ir_set_my_state(const IrPlayerState *state)
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
     {
         my_state = *state;
+    }
+}
+
+// Stopt het zoeken naar een andere console
+void ir_stop_connecting(void)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        is_host = 0;
+        ms_without_reply = 0;
     }
 }
 

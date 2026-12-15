@@ -532,8 +532,16 @@ void game_manager_update(uint32_t opponent_x,
                 switch (action)
                 {
                 case MENU_CONNECT:
-                    ir_become_host();
-                    connect_pressed = 1;
+                    if (connect_pressed && !ir_is_connected())
+                    {
+                        ir_stop_connecting();
+                        connect_pressed = 0;
+                    }
+                    else if (!ir_is_connected())
+                    {
+                        ir_become_host();
+                        connect_pressed = 1;
+                    }
                     break;
 
                 case MENU_PLUNDER:

@@ -78,14 +78,22 @@ void display_draw_connection_status(ConnectionStatus status)
         {
             lcd_draw_string(10, 10, "O VERBONDEN     ", GREEN, BLACK, 1);
         }
+        lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
+
         break;
 
     case CONNECTION_SEARCHING:
         lcd_draw_string(10, 10, "O ZOEKEN...     ", YELLOW, BLACK, 1);
+
+        // Knoptekst aanpassen tijdens het zoeken
+        lcd_draw_string(55, 125, "STOP VERBINDEN  ", WHITE, BLACK, 2);
         break;
 
     default:
         lcd_draw_string(10, 10, "O NIET VERBONDEN", WHITE, BLACK, 1);
+
+        // Oorspronkelijke knoptekst herstellen
+        lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
         break;
     }
     
