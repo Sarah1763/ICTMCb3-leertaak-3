@@ -522,14 +522,13 @@ void game_manager_update(uint32_t opponent_x,
                 {
                     debug_send_string("Alleen de host kan dit kiezen\r\n");
                     return;
-                }
+                } 
                 // Spel starten mag alleen als beide consoles verbonden zijn
                 if ((action == MENU_SURVIVAL || action == MENU_PLUNDER) && !ir_is_connected())
                 {
                     debug_send_string("Geen verbinding met andere console\r\n");
                     return;
                 }
-
                 switch (action)
                 {
                 case MENU_CONNECT:
@@ -566,7 +565,7 @@ void game_manager_update(uint32_t opponent_x,
                     }
 
                     // Verstuur de seed naar de andere Arduino
-                    ir_send_seed(meteor_seed);
+                    // ir_send_seed(meteor_seed);
 
                     debug_send_string("Seed verstuurd: ");
                     debug_send_number(meteor_seed);

@@ -146,27 +146,89 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
 
     return MENU_NONE;
 }
+// Herstel alleen het gedeelte van de oude spelerpositie
+// dat buiten de nieuwe spelerpositie valt.
+static void restore_player_background(int old_x, int old_y,
+                                      int new_x, int new_y)
+{
+    const int size = BALL_RADIUS * 2 + 1;
+
+    int dx = new_x - old_x;
+    int dy = new_y - old_y;
+
+    // Geen overlap tussen de oude en nieuwe positie
+    if (dx >= size || dx <= -size ||
+        dy >= size || dy <= -size)
+    {
+        lcd_draw_background_region(
+            old_x - BALL_RADIUS,
+            old_y - BALL_RADIUS,
+            size,
+            size);
+
+        return;
+    }
+
+    // Horizontale beweging
+    if (dx > 0)
+    {
+        lcd_draw_background_region(
+            old_x - BALL_RADIUS,
+            old_y - BALL_RADIUS,
+            dx,
+            size);
+    }
+    else if (dx < 0)
+    {
+        lcd_draw_background_region(
+            new_x + BALL_RADIUS + 1,
+            old_y - BALL_RADIUS,
+            -dx,
+            size);
+    }
+
+    // Verticale beweging
+    if (dy > 0)
+    {
+        lcd_draw_background_region(
+            old_x - BALL_RADIUS,
+            old_y - BALL_RADIUS,
+            size,
+            dy);
+    }
+    else if (dy < 0)
+    {
+        lcd_draw_background_region(
+            old_x - BALL_RADIUS,
+            new_y + BALL_RADIUS + 1,
+            size,
+            -dy);
+    }
+}
 
 // tekent beide spelers
 void display_draw_player(const GameState *game)
 {
-    // verwijderd eerst de oude bal en tekent daarna de nieuwe.
-    if (old_x1 != NO_POSITION && (old_x1 != game->player_x || old_y1 != game->player_y))
+    // Herstel alleen de vrijgekomen achtergrond van speler 1
+    if (old_x1 != NO_POSITION &&
+        (old_x1 != game->player_x || old_y1 != game->player_y))
     {
-        lcd_draw_background_region(
-            old_x1 - BALL_RADIUS,
-            old_y1 - BALL_RADIUS,
-            BALL_RADIUS * 2 + 1,
-            BALL_RADIUS * 2 + 1);
+        restore_player_background(
+            old_x1,
+            old_y1,
+            game->player_x,
+            game->player_y);
     }
 
-    if (old_x2 != NO_POSITION && (old_x2 != game->player2_x || old_y2 != game->player2_y))
+        // Herstel alleen de vrijgekomen achtergrond van speler 2
+    if (old_x2 != NO_POSITION &&
+        (old_x2 != game->player2_x || old_y2 != game->player2_y))
     {
-        lcd_draw_background_region(
-            old_x2 - BALL_RADIUS,
-            old_y2 - BALL_RADIUS,
-            BALL_RADIUS * 2 + 1,
-            BALL_RADIUS * 2 + 1);
+        restore_player_background(
+            old_x2,
+            old_y2,
+            game->player2_x,
+            game->player2_y);
     }
 
     // Bewegingsrichting speler 1 bepalen

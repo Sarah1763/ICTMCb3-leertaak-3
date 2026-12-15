@@ -10,6 +10,9 @@
 #include <util/delay.h>
 #include <util/atomic.h>
 
+// Laatst weergegeven tijd op de klok
+static uint32_t last_drawn_seconds = UINT32_MAX;
+
 /*
  * Driver voor een TFT-scherm met ILI9341-controller via SPI.
  * De commandocodes en instellingen komen uit de ILI9341-datasheet.
@@ -208,24 +211,128 @@ void lcd_draw_ball(int x, int y, uint16_t color)
     }
 }
 
-// Een lijn van de speler tekenen, gedraaid volgens de bewegingsrichting
-static void player_line(int x, int y, int start, int end,
-                        int dy, uint16_t color, uint8_t direction)
+// Sprite voor de vier rechte bewegingsrichtingen
+static void player_straight(int x, int y, uint16_t color,
+                            uint16_t shadow, uint16_t highlight,
+                            uint8_t direction)
 {
-
-    const int cos_values[8] = {100, 71, 0, -71, -100, -71, 0, 71};
-    const int sin_values[8] = {0, 71, 100, 71, 0, -71, -100, -71};
-
-    for (int dx = start; dx <= end; dx++)
+    const char sprite[13][14] =
     {
-        int rx = dx * cos_values[direction] - dy * sin_values[direction];
+        "....OOOO.....",
+        "...OSSSSOOO..",
+        "..OSSSSSHHOO.",
+        ".ORRRRRRHHOO.",
+        "ORRRRRRRL O..",
+        "ORRLLRRRLO...",
+        "ORLLLLRRLO...",
+        "ORRRRRRRLO...",
+        "ORRRRRRRLO...",
+        ".ORRRRRRHHOO.",
+        "..OSSSSSHHOO.",
+        "...OSSSSOOO..",
+        "....OOOO....."
+    };
 
-        int ry = dx * sin_values[direction] + dy * cos_values[direction];
+    for (int row = 0; row < 13; row++)
+    {
+        int col = 0;
 
-        rx = (rx >= 0) ? (rx + 50) / 100 : (rx - 50) / 100;
-        ry = (ry >= 0) ? (ry + 50) / 100 : (ry - 50) / 100;
+        while (col < 13)
+        {
+            int start = col;
+            int sx = col;
+            int sy = row;
 
-        draw_horizontal_line(x + rx, x + rx, y + ry, color);
+            switch (direction)
+            {
+                case PLAYER_DOWN:
+                    sx = row;
+                    sy = 12 - col;
+                    break;
+
+                case PLAYER_LEFT:
+                    sx = 12 - col;
+                    sy = 12 - row;
+                    break;
+
+                case PLAYER_UP:
+                    sx = 12 - row;
+                    sy = col;
+                    break;
+            }
+
+            char pixel = sprite[sy][sx];
+
+            if (pixel == '.' || pixel == ' ')
+            {
+                col++;
+                continue;
+            }
+
+            uint16_t pixel_color;
+
+            switch (pixel)
+            {
+                case 'O':
+                    pixel_color = PLAYER_OUTLINE;
+                    break;
+
+                case 'S':
+                    pixel_color = shadow;
+                    break;
+
+                case 'H':
+                    pixel_color = PLAYER_SKIN;
+                    break;
+
+                case 'L':
+                    pixel_color = highlight;
+                    break;
+
+                default:
+                    pixel_color = color;
+                    break;
+            }
+
+            col++;
+
+            while (col < 13)
+            {
+                sx = col;
+                sy = row;
+
+                switch (direction)
+                {
+                    case PLAYER_DOWN:
+                        sx = row;
+                        sy = 12 - col;
+                        break;
+
+                    case PLAYER_LEFT:
+                        sx = 12 - col;
+                        sy = 12 - row;
+                        break;
+
+                    case PLAYER_UP:
+                        sx = 12 - row;
+                        sy = col;
+                        break;
+                }
+
+                if (sprite[sy][sx] != pixel)
+                {
+                    break;
+                }
+
+                col++;
+            }
+
+            draw_horizontal_line(
+                x + start - 6,
+                x + col - 1 - 6,
+                y + row - 6,
+                pixel_color);
+        }
     }
 }
 // De speler als sprite tekenen bij een diagonale bewegingsrichting
@@ -348,6 +455,7 @@ static void player_diagonal(int x, int y, uint16_t color,
 }
 
 // De speler tekenen met de juiste richting, kleuren en details
+// De speler tekenen met de juiste richting
 void lcd_draw_player(int x, int y, uint16_t color,
                      uint16_t shadow, uint16_t highlight,
                      uint8_t direction)
@@ -356,53 +464,17 @@ void lcd_draw_player(int x, int y, uint16_t color,
     {
         player_diagonal(x, y, color, shadow,
                         highlight, direction);
-        return;
     }
-    player_line(x, y, -2, 1, -6, PLAYER_OUTLINE, direction);
-    player_line(x, y, -3, 4, -5, PLAYER_OUTLINE, direction);
-    player_line(x, y, -4, 5, -4, PLAYER_OUTLINE, direction);
-    player_line(x, y, -5, 5, -3, PLAYER_OUTLINE, direction);
-
-    for (int dy = -2; dy <= 2; dy++)
+    else
     {
-        player_line(x, y, -6, 3, dy, PLAYER_OUTLINE, direction);
+        player_straight(x, y, color, shadow,
+                        highlight, direction);
     }
-
-    player_line(x, y, -5, 5, 3, PLAYER_OUTLINE, direction);
-    player_line(x, y, -4, 5, 4, PLAYER_OUTLINE, direction);
-    player_line(x, y, -3, 4, 5, PLAYER_OUTLINE, direction);
-    player_line(x, y, -2, 1, 6, PLAYER_OUTLINE, direction);
-
-    player_line(x, y, -2, 1, -5, shadow, direction);
-    player_line(x, y, -3, 2, -4, shadow, direction);
-    player_line(x, y, -4, 2, -3, color, direction);
-
-    for (int dy = -2; dy <= 2; dy++)
-    {
-        player_line(x, y, -5, 2, dy, color, direction);
-    }
-
-    player_line(x, y, -4, 2, 3, color, direction);
-    player_line(x, y, -3, 2, 4, shadow, direction);
-    player_line(x, y, -2, 1, 5, shadow, direction);
-
-    player_line(x, y, 3, 4, -4, PLAYER_SKIN, direction);
-    player_line(x, y, 3, 4, -3, PLAYER_SKIN, direction);
-
-    player_line(x, y, 3, 4, 3, PLAYER_SKIN, direction);
-    player_line(x, y, 3, 4, 4, PLAYER_SKIN, direction);
-
-    for (int dy = -2; dy <= 2; dy++)
-    {
-        player_line(x, y, 2, 2, dy, highlight, direction);
-    }
-
-    player_line(x, y, -3, -2, -2, highlight, direction);
-    player_line(x, y, -4, -1, -1, highlight, direction);
 }
 
 void lcd_fill_screen(uint16_t color)
 {
+    last_drawn_seconds = UINT32_MAX;
     // uint32_t is nodig want 240 x 320 = 76800 pixels
     const uint32_t pixel_count = (uint32_t)LCD_WIDTH * LCD_HEIGHT;
 
@@ -633,6 +705,9 @@ void lcd_draw_lives(int8_t player1_lives, int8_t player2_lives)
     // Oude levens wissen
     lcd_fill_rect(0, 0, LCD_WIDTH, HUD_HEIGHT, BLACK);
 
+    // Zorg dat de klok opnieuw wordt getekend
+    last_drawn_seconds = UINT32_MAX;
+
     // Levens tekenen speler 1
     for (int i = 0; i < player1_lives; i++)
     {
@@ -678,6 +753,14 @@ void lcd_draw_clock(void)
         seconds = game_seconds;
     }
 
+    // Alleen tekenen wanneer de tijd veranderd is
+    if (seconds == last_drawn_seconds)
+    {
+        return;
+    }
+
+    last_drawn_seconds = seconds;
+
     uint8_t minutes = (seconds / 60) % 100;
     uint8_t secs = seconds % 60;
 
@@ -690,7 +773,6 @@ void lcd_draw_clock(void)
     buffer[4] = '0' + secs % 10;
     buffer[5] = '\0';
 
-    lcd_fill_rect(145, 5, 65, 20, BLACK);
     lcd_draw_string(148, 10, buffer, WHITE, BLACK, 1);
 }
 
