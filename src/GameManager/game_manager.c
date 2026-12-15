@@ -522,18 +522,35 @@ void game_manager_update(uint32_t opponent_x,
                 {
                     debug_send_string("Alleen de host kan dit kiezen\r\n");
                     return;
+                    
+                }
+                // Spel starten mag alleen als beide consoles verbonden zijn
+                if ((action == MENU_SURVIVAL || action == MENU_PLUNDER) && !ir_is_connected())
+                {
+                    debug_send_string("Geen verbinding met andere console\r\n");
+                    return;
                 }
 
                 switch (action)
                 {
                 case MENU_CONNECT:
-                    ir_become_host();
-                    connect_pressed = 1;
+                    if (connect_pressed && !ir_is_connected())
+                    {
+                        ir_stop_connecting();
+                        connect_pressed = 0;
+                    }
+                    else if (!ir_is_connected())
+                    {
+                        ir_become_host();
+                        connect_pressed = 1;
+                    }
                     break;
+
                 case MENU_DISCONNECT:
                     ir_disconnect();
                     connect_pressed = 0;
                     break;
+
 
                 case MENU_PLUNDER:
                     debug_send_string(

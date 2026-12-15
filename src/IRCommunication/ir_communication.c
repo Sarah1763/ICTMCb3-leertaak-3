@@ -254,6 +254,16 @@ void ir_set_my_state(const IrPlayerState *state)
     }
 }
 
+// Stopt het zoeken naar een andere console
+void ir_stop_connecting(void)
+{
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        is_host = 0;
+        ms_without_reply = 0;
+    }
+}
+
 uint8_t ir_get_other_state(IrPlayerState *state)
 {
     uint8_t result = 0;
