@@ -39,6 +39,9 @@ typedef struct
     uint16_t player1_coins;
     uint16_t player2_coins;
 
+    uint32_t player1_immobile_until;
+    uint32_t player2_immobile_until;
+
     uint8_t sudden_death_active;
     uint32_t sudden_death_start;
 

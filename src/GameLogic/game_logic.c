@@ -46,6 +46,9 @@ void game_init(GameState *game)
     game->player1_coins = 0;
     game->player2_coins = 0;
 
+    game->player1_immobile_until = 0;
+    game->player2_immobile_until = 0;
+
     game->sudden_death_active = 0;
     game->sudden_death_start = 0;
 }
@@ -155,8 +158,6 @@ void game_live_down(GameState *game, int8_t player)
         game->player2_lives);
 }
 
-
-
 void game_check_over(GameState *game)
 {
     if (current_screen != PLAYING)
@@ -212,8 +213,7 @@ void game_check_over(GameState *game)
             }
 
             // Gelijkspel na 45 seconden Sudden Death
-            else if (elapsed_seconds - game->sudden_death_start
-                     >= SUDDEN_DEATH_DURATION_SECONDS)
+            else if (elapsed_seconds - game->sudden_death_start >= SUDDEN_DEATH_DURATION_SECONDS)
             {
                 game->game_result = GAME_RESULT_DRAW;
                 game->winner = PLAYER_NONE;
@@ -229,4 +229,3 @@ void game_check_over(GameState *game)
         current_screen = GAMEOVER;
     }
 }
-
