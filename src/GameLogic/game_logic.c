@@ -76,6 +76,23 @@ void game_update_player(GameState *game, const ControllerInput *input,
 
     if (opponent_x == NO_OPPONENT_POSITION && opponent_y == NO_OPPONENT_POSITION)
     {
+        // Blokkeer tijdelijk de lokale speler in Plunder
+        if (game->game_mode == GAME_MODE_PLUNDER &&
+            player == PLAYER_SELF)
+        {
+            uint32_t seconds;
+            uint16_t milliseconds;
+
+            game_timer_get_time(&seconds, &milliseconds);
+
+            uint32_t current_time = seconds * 1000UL + milliseconds;
+
+            if (current_time < game->player1_immobile_until)
+            {
+                return;
+            }
+        }
+
         if (input->joy_x < JOY_CENTER_X - DEAD_ZONE)
         {
             *x -= BALL_STEP;
