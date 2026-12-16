@@ -34,6 +34,12 @@ void game_init(GameState *game)
     game->player_y = LCD_HEIGHT / 2;
     game->player2_x = LCD_WIDTH / 2 + START_OFFSET_X;
     game->player2_y = LCD_HEIGHT / 2;
+
+    game->player1_remainder_x = 0;
+    game->player1_remainder_y = 0;
+
+    game->player2_remainder_x = 0;
+    game->player2_remainder_y = 0;
     game->player1_lives = START_LIVES;
     game->player2_lives = START_LIVES;
 
@@ -53,6 +59,7 @@ void game_init(GameState *game)
 // update de positie van een bal als het speler 1 is wordt de joystick data gebruikt om positie te berekenen.
 // Als het speler 2 is wordt direct de opponent_x en Y gebruikt.
 
+
 void game_update_player(GameState *game, const ControllerInput *input,
                         uint32_t opponent_x, uint32_t opponent_y,
                         int8_t player)
@@ -60,61 +67,109 @@ void game_update_player(GameState *game, const ControllerInput *input,
     int *x;
     int *y;
 
+    int16_t *remainder_x;
+    int16_t *remainder_y;
+
     if (player == PLAYER_SELF)
     {
         x = &game->player_x;
         y = &game->player_y;
+
+        remainder_x = &game->player1_remainder_x;
+        remainder_y = &game->player1_remainder_y;
     }
     else
     {
         x = &game->player2_x;
         y = &game->player2_y;
+
+        remainder_x = &game->player2_remainder_x;
+        remainder_y = &game->player2_remainder_y;
     }
 
-    if (opponent_x == NO_OPPONENT_POSITION && opponent_y == NO_OPPONENT_POSITION)
+    if (opponent_x == NO_OPPONENT_POSITION &&
+        opponent_y == NO_OPPONENT_POSITION)
     {
+        int8_t direction_x = 0;
+        int8_t direction_y = 0;
+
+        // Bepaal de horizontale bewegingsrichting
         if (input->joy_x < JOY_CENTER_X - DEAD_ZONE)
         {
-            *x -= BALL_STEP;
+            direction_x = -1;
         }
         else if (input->joy_x > JOY_CENTER_X + DEAD_ZONE)
         {
-            *x += BALL_STEP;
+            direction_x = 1;
         }
 
+        // Bepaal de verticale bewegingsrichting
         if (input->joy_y < JOY_CENTER_Y - DEAD_ZONE)
         {
-            *y += BALL_STEP;
+            direction_y = 1;
         }
         else if (input->joy_y > JOY_CENTER_Y + DEAD_ZONE)
         {
-            *y -= BALL_STEP;
+            direction_y = -1;
         }
+
+        // Bereken de bewegingssnelheid
+        int32_t movement = (int32_t)PLAYER_SPEED * MOVEMENT_SCALE;
+
+        // Corrigeer de snelheid bij diagonale beweging
+        if (direction_x != 0 && direction_y != 0)
+        {
+            movement = (int32_t)PLAYER_SPEED * DIAGONAL_FACTOR;
+        }
+
+        // Bereken de verplaatsing inclusief eerdere restwaarden
+        int32_t movement_x =
+            direction_x * movement + *remainder_x;
+
+        int32_t movement_y =
+            direction_y * movement + *remainder_y;
+
+        // Verplaats de speler met gehele pixels
+        *x += movement_x / MOVEMENT_SCALE;
+        *y += movement_y / MOVEMENT_SCALE;
+
+        // Bewaar de resterende fracties
+        *remainder_x = movement_x % MOVEMENT_SCALE;
+        *remainder_y = movement_y % MOVEMENT_SCALE;
     }
     else
     {
+        // Neem de ontvangen multiplayerpositie over
         *x = opponent_x;
         *y = opponent_y;
+
+        *remainder_x = 0;
+        *remainder_y = 0;
     }
 
-    if (*x < BALL_MIN_X)
+    // Controleer de grenzen van het speelveld
+    if (*x <= BALL_MIN_X)
     {
         *x = BALL_MIN_X;
+        *remainder_x = 0;
     }
 
-    if (*x > BALL_MAX_X)
+    if (*x >= BALL_MAX_X)
     {
         *x = BALL_MAX_X;
+        *remainder_x = 0;
     }
 
-    if (*y < BALL_MIN_Y)
+    if (*y <= BALL_MIN_Y)
     {
         *y = BALL_MIN_Y;
+        *remainder_y = 0;
     }
 
-    if (*y > BALL_MAX_Y)
+    if (*y >= BALL_MAX_Y)
     {
         *y = BALL_MAX_Y;
+        *remainder_y = 0;
     }
 
     if (switch_pressed())
@@ -122,6 +177,7 @@ void game_update_player(GameState *game, const ControllerInput *input,
         game_live_down(game, PLAYER_SELF);
     }
 }
+
 
 void game_live_down(GameState *game, int8_t player)
 {
