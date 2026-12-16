@@ -39,6 +39,9 @@ typedef struct
     uint16_t player1_coins;
     uint16_t player2_coins;
 
+    uint32_t player1_immobile_until;
+    uint32_t player2_immobile_until;
+
     uint8_t sudden_death_active;
     uint32_t sudden_death_start;
 
@@ -47,5 +50,6 @@ typedef struct
 void game_init(GameState *game);
 void game_update_player(GameState *g, const ControllerInput *i, uint32_t opponent_x, uint32_t opponent_y, int8_t player);
 void game_live_down(GameState *game, int8_t player);
+void game_activate_immobility(GameState *game);
 void game_check_over(GameState *game);
 #endif

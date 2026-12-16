@@ -46,6 +46,9 @@ void game_init(GameState *game)
     game->player1_coins = 0;
     game->player2_coins = 0;
 
+    game->player1_immobile_until = 0;
+    game->player2_immobile_until = 0;
+
     game->sudden_death_active = 0;
     game->sudden_death_start = 0;
 }
@@ -73,6 +76,23 @@ void game_update_player(GameState *game, const ControllerInput *input,
 
     if (opponent_x == NO_OPPONENT_POSITION && opponent_y == NO_OPPONENT_POSITION)
     {
+        // Blokkeer tijdelijk de lokale speler in Plunder
+        if (game->game_mode == GAME_MODE_PLUNDER &&
+            player == PLAYER_SELF)
+        {
+            uint32_t seconds;
+            uint16_t milliseconds;
+
+            game_timer_get_time(&seconds, &milliseconds);
+
+            uint32_t current_time = seconds * 1000UL + milliseconds;
+
+            if (current_time < game->player1_immobile_until)
+            {
+                return;
+            }
+        }
+
         if (input->joy_x < JOY_CENTER_X - DEAD_ZONE)
         {
             *x -= BALL_STEP;
@@ -155,7 +175,23 @@ void game_live_down(GameState *game, int8_t player)
         game->player2_lives);
 }
 
+void game_activate_immobility(GameState *game)
+{
+    if (game->game_mode != GAME_MODE_PLUNDER)
+    {
+        return;
+    }
 
+    uint32_t seconds;
+    uint16_t milliseconds;
+
+    game_timer_get_time(&seconds, &milliseconds);
+
+    uint32_t current_time = seconds * 1000UL + milliseconds;
+
+    // Blokkeer de lokale speler tijdelijk na muntverlies
+    game->player1_immobile_until = current_time + 1000UL;
+}
 
 void game_check_over(GameState *game)
 {
@@ -212,8 +248,7 @@ void game_check_over(GameState *game)
             }
 
             // Gelijkspel na 45 seconden Sudden Death
-            else if (elapsed_seconds - game->sudden_death_start
-                     >= SUDDEN_DEATH_DURATION_SECONDS)
+            else if (elapsed_seconds - game->sudden_death_start >= SUDDEN_DEATH_DURATION_SECONDS)
             {
                 game->game_result = GAME_RESULT_DRAW;
                 game->winner = PLAYER_NONE;
@@ -229,4 +264,3 @@ void game_check_over(GameState *game)
         current_screen = GAMEOVER;
     }
 }
-
