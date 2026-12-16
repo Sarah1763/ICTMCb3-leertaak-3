@@ -175,6 +175,24 @@ void game_live_down(GameState *game, int8_t player)
         game->player2_lives);
 }
 
+void game_activate_immobility(GameState *game)
+{
+    if (game->game_mode != GAME_MODE_PLUNDER)
+    {
+        return;
+    }
+
+    uint32_t seconds;
+    uint16_t milliseconds;
+
+    game_timer_get_time(&seconds, &milliseconds);
+
+    uint32_t current_time = seconds * 1000UL + milliseconds;
+
+    // Blokkeer de lokale speler tijdelijk na muntverlies
+    game->player1_immobile_until = current_time + 1000UL;
+}
+
 void game_check_over(GameState *game)
 {
     if (current_screen != PLAYING)

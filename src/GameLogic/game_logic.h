@@ -50,5 +50,6 @@ typedef struct
 void game_init(GameState *game);
 void game_update_player(GameState *g, const ControllerInput *i, uint32_t opponent_x, uint32_t opponent_y, int8_t player);
 void game_live_down(GameState *game, int8_t player);
+void game_activate_immobility(GameState *game);
 void game_check_over(GameState *game);
 #endif
