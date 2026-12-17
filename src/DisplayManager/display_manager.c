@@ -443,3 +443,59 @@ PauseAction display_pause_handle_touch(uint16_t x, uint16_t y)
 
     return PAUSE_NONE;
 }
+
+DifficultyAction display_difficulty_handle_touch(uint16_t x, uint16_t y)
+{
+    // easy
+    if (x >= 60u && x <= 260u &&
+        y >= 48u && y <= 86u)
+    {
+        return DIFFICULTY_EASY;
+    }
+
+    // medium
+    if (x >= 60u && x <= 260u &&
+        y >= 94u && y <= 132u)
+    {
+        return DIFFICULTY_MEDIUM;
+    }
+
+    // hard
+    if (x >= 60u && x <= 260u &&
+        y >= 140u && y <= 178u)
+    {
+        return DIFFICULTY_HARD;
+    }
+
+    // sluiten
+    if (x >= 100u && x <= 220u &&
+        y >= 192u && y <= 230u)
+    {
+        return DIFFICULTY_MENU;
+    }
+
+    return DIFFICULTY_NONE;
+}
+
+
+void display_draw_diffuculty_screen(void)
+{
+    lcd_fill_screen(BLACK);
+
+    // Titel
+    lcd_draw_string(71, 10, "DIFFICULTY", YELLOW, BLACK, 3);
+
+    // Knoppen voor de moeilijkheden
+    lcd_draw_rect(60, 48, 200, 38, GREEN);
+    lcd_draw_string(137, 60, "EASY", GREEN, BLACK, 2);
+
+    lcd_draw_rect(60, 94, 200, 38, 0xFD20);
+    lcd_draw_string(125, 106, "MEDIUM", 0xFD20, BLACK, 2);
+
+    lcd_draw_rect(60, 140, 200, 38, RED);
+    lcd_draw_string(137, 152, "HARD", RED, BLACK, 2);
+
+    // Knop voor terugkeren naar hoofdmenu
+    lcd_draw_rect(100, 192, 120, 38, WHITE);
+    lcd_draw_string(119, 204, "< BACK", WHITE, BLACK, 2);
+}

@@ -92,6 +92,7 @@ extern uint8_t opponent_received;
 
 typedef enum
 {
+    DIFFICULTY,
     MENU,
     PLAYING,
     GAMEOVER,

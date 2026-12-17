@@ -20,6 +20,7 @@ static GameState game;
 static uint8_t touch_was_pressed = 0;
 static uint8_t loaded_gameover_screen = 0;
 static uint8_t loaded_pause_screen = 0U;
+static uint8_t loaded_diffuclty_screen = 0U;
 GameScreen current_screen = MENU;
 
 static uint16_t meteor_seed = 0;
@@ -441,6 +442,34 @@ void game_manager_receive_stop(void)
     display_draw_menu();
     shown_status = CONNECTION_NOT_CONNECTED;
 }
+// 0= survival 1= plunder
+void game_manager_receive_diffuclty(uint8_t gamemode)
+{
+    if (current_screen == PLAYING)
+    {
+        return;
+    }
+
+    current_screen = DIFFICULTY;
+    loaded_diffuclty_screen = 0U;
+    touch_was_pressed = 1U;
+}
+void game_manager_receive_stop_diffuclty(void)
+{
+    if (current_screen != DIFFICULTY)
+    {
+        return;
+    }
+
+    loaded_diffuclty_screen = 0U;
+    current_screen = MENU;
+    touch_was_pressed = 1U;
+    game_init(&game);
+    display_reset();
+    display_draw_menu();
+    shown_status = CONNECTION_NOT_CONNECTED;
+}
+
 
 // Ontvang de meteorietseed van de andere Arduino
 void game_manager_receive_seed(uint16_t seed)
@@ -540,8 +569,9 @@ void game_manager_update(uint32_t opponent_x,
                     }
                     else if (!ir_is_connected())
                     {
-                        ir_become_host();
-                        connect_pressed = 1;
+                        game_manager_receive_diffuclty(0);
+                        // ir_become_host();
+                        // connect_pressed = 1;
                     }
                     break;
 
@@ -556,35 +586,35 @@ void game_manager_update(uint32_t opponent_x,
                     break;
 
                 case MENU_SURVIVAL:
-                    debug_send_string(
-                        "SURVIVAL geselecteerd\r\n");
+                    debug_send_string("SURVIVAL geselecteerd\r\n");
 
-                    // Voorkom een ongeldige seed
-                    if (meteor_seed == 0)
-                    {
-                        meteor_seed = 1;
-                    }
-
-                    // Verstuur de seed naar de andere Arduino
-                    ir_send_seed(meteor_seed);
-
-                    debug_send_string("Seed verstuurd: ");
-                    debug_send_number(meteor_seed);
-                    debug_send_string("\r\n");
-
-                    // Genereer de meteorietplanning
-                    meteor_generate_planning(meteor_seed);
-
-                    // Reset de meteorietstatus
-                    reset_meteor_status();
-
-                    current_screen = PLAYING;
-
-                    lcd_draw_background(
-                        game.player1_lives,
-                        game.player2_lives);
-
-                    game_timer_start();
+                    game_manager_receive_diffuclty(0);
+                    // // Voorkom een ongeldige seed
+                    // if (meteor_seed == 0)
+                    // {
+                    //     meteor_seed = 1;
+                    // }
+                    //
+                    // // Verstuur de seed naar de andere Arduino
+                    // ir_send_seed(meteor_seed);
+                    //
+                    // debug_send_string("Seed verstuurd: ");
+                    // debug_send_number(meteor_seed);
+                    // debug_send_string("\r\n");
+                    //
+                    // // Genereer de meteorietplanning
+                    // meteor_generate_planning(meteor_seed);
+                    //
+                    // // Reset de meteorietstatus
+                    // reset_meteor_status();
+                    //
+                    // current_screen = PLAYING;
+                    //
+                    // lcd_draw_background(
+                    //     game.player1_lives,
+                    //     game.player2_lives);
+                    //
+                    // game_timer_start();
 
                     break;
 
@@ -606,6 +636,48 @@ void game_manager_update(uint32_t opponent_x,
         else
         {
             touch_was_pressed = 0;
+        }
+
+        return;
+    }
+
+    // difficulty
+    if (current_screen == DIFFICULTY)
+    {
+        if (!loaded_diffuclty_screen)
+        {
+            loaded_diffuclty_screen = 1U;
+            display_draw_diffuculty_screen();
+        }
+
+        if (touch_read_lcd(&touch_x, &touch_y))
+        {
+            if (!touch_was_pressed)
+            {
+                touch_was_pressed = 1U;
+
+                DifficultyAction action=
+                    display_difficulty_handle_touch(touch_x, touch_y);
+
+                switch (action)
+                {
+                    case DIFFICULTY_MENU:
+                        debug_send_string("HOOFDMENU geselecteerd\r\n");
+                        game_manager_receive_stop_diffuclty();
+                        break;
+                    case DIFFICULTY_MENU:
+                        debug_send_string("HOOFDMENU geselecteerd\r\n");
+                        game_manager_receive_stop_diffuclty();
+                        break;
+
+                    default:
+                        break;
+                }
+            }
+        }
+        else
+        {
+            touch_was_pressed = 0U;
         }
 
         return;
@@ -675,8 +747,7 @@ void game_manager_update(uint32_t opponent_x,
     }
 
     // PAUSED
-    if (current_screen == PAUSED)
-    {
+    if (current_screen == PAUSED){
         if (!loaded_pause_screen)
         {
             loaded_pause_screen = 1U;
