@@ -7,7 +7,6 @@
 #include <stdlib.h> // utoa
 #include <string.h> // strcpy, strlen
 #include "../GameLogic/meteor_logic.h"
-#include "../GameLogic/difficulty.h"
 #include "meteor.h"
 #include "game_timer.h"
 

@@ -215,6 +215,12 @@ void meteor_generate_next_group(void)
     last_impact_time = impact_time;
 }
 
+// Geef het level van het huidige potje terug (uit de seed)
+uint8_t meteor_get_difficulty(void)
+{
+    return meteor_difficulty;
+}
+
 // Initialiseer de meteorietplanning voor een nieuw potje
 void meteor_generate_planning(uint16_t seed)
 {

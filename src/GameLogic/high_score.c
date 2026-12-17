@@ -5,7 +5,7 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include <stdint.h>
-
+#include "meteor_logic.h"
 #include "Debug/debug.h"
 
 // de highscores
@@ -86,8 +86,33 @@ ISR(EE_READY_vect)
 
 void check_highscore(uint16_t score)   // aan het einde van een game
 {
-    if (score > HIGH_SCORE_SURVIVAL_NORMAL) {
-        HIGH_SCORE_SURVIVAL_NORMAL = score;
-        start_save(HIGH_SCORE_SURVIVAL_NORMAL_ADDR, score);
+    switch (meteor_get_difficulty())
+    {
+        case METEOR_EASY:
+            if (score > HIGH_SCORE_SURVIVAL_EASY)
+            {
+                HIGH_SCORE_SURVIVAL_EASY = score;
+                start_save(HIGH_SCORE_SURVIVAL_EASY_ADDR, score);
+            }
+            break;
+
+        case METEOR_MEDIUM:
+            if (score > HIGH_SCORE_SURVIVAL_NORMAL)
+            {
+                HIGH_SCORE_SURVIVAL_NORMAL = score;
+                start_save(HIGH_SCORE_SURVIVAL_NORMAL_ADDR, score);
+            }
+            break;
+
+        case METEOR_HARD:
+            if (score > HIGH_SCORE_SURVIVAL_HARD)
+            {
+                HIGH_SCORE_SURVIVAL_HARD = score;
+                start_save(HIGH_SCORE_SURVIVAL_HARD_ADDR, score);
+            }
+            break;
+
+        default:
+            break;
     }
 }

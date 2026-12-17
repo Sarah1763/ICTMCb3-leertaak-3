@@ -16,7 +16,7 @@
 
 #include <stddef.h>
 
-static selected_game_mode;
+static uint8_t selected_game_mode;
 static uint8_t selected_difficulty = METEOR_MEDIUM;
 static GameState game;
 static uint8_t touch_was_pressed = 0;
@@ -613,43 +613,8 @@ void game_manager_update(uint32_t opponent_x,
                 switch (action)
                 {
                 case MENU_CONNECT:
-                        //// TEMP HAAL WEG
-                        //// TEMP HAAL WEG
-                        //// TEMP HAAL WEG
-                        //// TEMP HAAL WEG
-                        ir_become_host(); //// TEMP HAAL WEG
-                        connect_pressed = 1;
-                        // Voorkom een ongeldige seed
-                        if (meteor_seed == 0)
-                        {
-                            meteor_seed = 1;
-                        }
+                        game_manager_receive_diffuclty(0);
 
-                        // Verstuur de seed naar de andere Arduino
-                        ir_send_seed(meteor_seed);
-
-                        debug_send_string("Seed verstuurd: ");
-                        debug_send_number(meteor_seed);
-                        debug_send_string("\r\n");
-
-                        // Genereer de meteorietplanning
-                        meteor_generate_planning(meteor_seed);
-
-                        // Reset de meteorietstatus
-                        reset_meteor_status();
-
-                        current_screen = PLAYING;
-
-                        lcd_draw_background(
-                            game.player1_lives,
-                            game.player2_lives);
-
-                        game_timer_start();
-                        //// TEMP HAAL WEG
-                        //// TEMP HAAL WEG
-                        //// TEMP HAAL WEG
-                        //// TEMP HAAL WEG
-                        //// TEMP HAAL WEG
                     if (connect_pressed && !ir_is_connected())
                     {
                         ir_stop_connecting();
