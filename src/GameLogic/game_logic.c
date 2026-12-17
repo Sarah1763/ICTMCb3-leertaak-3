@@ -27,6 +27,7 @@
 #define BALL_MAX_Y (LCD_HEIGHT - BALL_RADIUS - 1)
 
 #define START_LIVES 3
+#define START_COINS 0
 
 void game_init(GameState *game)
 {
@@ -37,8 +38,8 @@ void game_init(GameState *game)
     game->player1_lives = START_LIVES;
     game->player2_lives = START_LIVES;
 
-    game->player1_coins = 1;
-    game->player2_coins = 3;
+    game->player1_coins = START_COINS;
+    game->player2_coins = START_COINS;
 }
 
 // update de positie van een bal als het speler 1 is wordt de joystick data gebruikt om positie te berekenen.

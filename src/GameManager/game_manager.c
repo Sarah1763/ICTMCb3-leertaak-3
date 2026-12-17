@@ -13,8 +13,9 @@
 #include <stdint.h>
 #include "../DisplayManager/lcd.h"
 #include "../InputHandler/touch.h"
-
+#include "../GameLogic/coin_logic.h"
 #include <stddef.h>
+#include <stdlib.h>
 
 static GameState game;
 static uint8_t touch_was_pressed = 0;
@@ -65,6 +66,7 @@ void game_manager_init(void)
     current_screen = MENU;
 
     display_draw_menu();
+    srand(game_timer_get_seconds());
 }
 
 // Herstel de achtergrond op een meteorietpositie
@@ -98,7 +100,13 @@ static void handle_meteor_collision(const MeteorEvent *meteor)
             game.player_x,
             game.player_y))
     {
-        game_live_down(&game, PLAYER_SELF);
+        if(current_gamemode == PLAYING_SURVIVAL){
+            game_live_down(&game, PLAYER_SELF);
+        }
+        if(current_gamemode == PLAYING_PLUNDER){
+            drop_coins(game.player_x, game.player_y, &game.player1_coins);
+            lcd_draw_gained_coins(game.player1_coins, game.player2_coins);
+        }
     }
 
     // Stop wanneer het spel afgelopen is
@@ -113,7 +121,13 @@ static void handle_meteor_collision(const MeteorEvent *meteor)
             game.player2_x,
             game.player2_y))
     {
-        game_live_down(&game, PLAYER_OPPONENT);
+        if(current_gamemode == PLAYING_SURVIVAL){
+            game_live_down(&game, PLAYER_OPPONENT);
+        }
+        if(current_gamemode == PLAYING_PLUNDER){
+            drop_coins(game.player2_x, game.player2_y, &game.player2_coins);
+            lcd_draw_gained_coins(game.player1_coins, game.player2_coins);
+        }
     }
 }
 
@@ -585,6 +599,10 @@ void game_manager_update(uint32_t opponent_x,
                         // Reset de meteorietstatus
                         reset_meteor_status();
 
+                        // Reset munten
+                        reset_coins();
+                        reset_coin_timer();
+
                         current_screen = PLAYING_PLUNDER;
 
                         lcd_draw_background_plunder(
@@ -723,7 +741,12 @@ void game_manager_update(uint32_t opponent_x,
         {
             game_timer_stop();
 
-            game.winner = PLAYER_SELF;
+            if (game.player1_coins > game.player2_coins){
+                game.winner = PLAYER_SELF;
+            }
+            else {
+                game.winner = PLAYER_OPPONENT;
+            }
 
             current_screen = GAMEOVER;
         }
@@ -778,6 +801,12 @@ void game_manager_update(uint32_t opponent_x,
         multiplayer_receive(&game);
 
         update_meteor();
+
+        update_coin_spawn();
+
+        check_coin_collision(&game);
+
+        draw_coins();
 
         if (current_screen == PLAYING_PLUNDER)
         {
