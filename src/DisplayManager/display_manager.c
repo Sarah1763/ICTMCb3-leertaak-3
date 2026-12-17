@@ -3,6 +3,9 @@
 #include "background.h"
 #include "../config.h"
 #include "IRCommunication/ir_communication.h"
+#include "../GameLogic/high_score.h"
+#include <stdlib.h> // utoa
+#include <string.h> // strcpy, strlen
 
 // Markeert dat er nog geen vorige positie is voor eerste frame
 #define NO_POSITION (-1)
@@ -95,7 +98,7 @@ void display_draw_connection_status(ConnectionStatus status)
         lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
         break;
     }
-    
+
         display_draw_menu_buttons();
 }
 
@@ -374,6 +377,45 @@ PauseAction display_pause_handle_touch(uint16_t x, uint16_t y)
     return PAUSE_NONE;
 }
 
+// Tekent één rij highscores. 0 of een te grote waarde (bv. 0xFFFF uit een
+// lege EEPROM) wordt een placeholder.
+static void draw_highscore_row(uint16_t y, const char *name, uint16_t color,
+                               uint16_t seconds, uint16_t coins)
+{
+    char text[6];
+
+    lcd_draw_string(8, y + 9, name, color, BLACK, 2);
+    lcd_fill_rect(104, y, 102, 32, 0x2124);
+    lcd_fill_rect(212, y, 102, 32, 0x2124);
+
+    // Tijd als MM:SS (max 99:59)
+    if (seconds == 0 || seconds > HIGH_SCORE_SURVIVAL_MAX)
+    {
+        strcpy(text, "--:--");
+    }
+    else
+    {
+        text[0] = '0' + seconds / 600;
+        text[1] = '0' + seconds / 60 % 10;
+        text[2] = ':';
+        text[3] = '0' + seconds % 60 / 10;
+        text[4] = '0' + seconds % 10;
+        text[5] = '\0';
+    }
+    lcd_draw_string(126, y + 9, text, WHITE, 0x2124, 2);
+
+    // Munten (max 999), gecentreerd: 12 px per teken bij grootte 2
+    if (coins == 0 || coins > HIGH_SCORE_PLUNDER_MAX)
+    {
+        strcpy(text, "---");
+    }
+    else
+    {
+        utoa(coins, text, 10);
+    }
+    lcd_draw_string(264 - 6 * strlen(text), y + 9, text, WHITE, 0x2124, 2);
+}
+
 void display_draw_highscore_screen(void)
 {
     lcd_fill_screen(BLACK);
@@ -389,26 +431,10 @@ void display_draw_highscore_screen(void)
     lcd_draw_string(143, 58, "TIJD", 0x8410, BLACK, 1);
     lcd_draw_string(245, 58, "MUNTEN", 0x8410, BLACK, 1);
 
-    // Rij EASY
-    lcd_draw_string(8, 79, "EASY", GREEN, BLACK, 2);
-    lcd_fill_rect(104, 70, 102, 32, 0x2124);
-    lcd_draw_string(126, 79, "--:--", WHITE, 0x2124, 2);
-    lcd_fill_rect(212, 70, 102, 32, 0x2124);
-    lcd_draw_string(246, 79, "---", WHITE, 0x2124, 2);
-
-    // Rij NORMAL
-    lcd_draw_string(8, 117, "NORMAL", 0xFD20, BLACK, 2);
-    lcd_fill_rect(104, 108, 102, 32, 0x2124);
-    lcd_draw_string(126, 117, "--:--", WHITE, 0x2124, 2);
-    lcd_fill_rect(212, 108, 102, 32, 0x2124);
-    lcd_draw_string(246, 117, "---", WHITE, 0x2124, 2);
-
-    // Rij HARD
-    lcd_draw_string(8, 155, "HARD", RED, BLACK, 2);
-    lcd_fill_rect(104, 146, 102, 32, 0x2124);
-    lcd_draw_string(126, 155, "--:--", WHITE, 0x2124, 2);
-    lcd_fill_rect(212, 146, 102, 32, 0x2124);
-    lcd_draw_string(246, 155, "---", WHITE, 0x2124, 2);
+    // Eén rij per moeilijkheid
+    draw_highscore_row(70, "EASY", GREEN, HIGH_SCORE_SURVIVAL_EASY, HIGH_SCORE_PLUNDER_EASY);
+    draw_highscore_row(108, "NORMAL", 0xFD20, HIGH_SCORE_SURVIVAL_NORMAL, HIGH_SCORE_PLUNDER_NORMAL);
+    draw_highscore_row(146, "HARD", RED, HIGH_SCORE_SURVIVAL_HARD, HIGH_SCORE_PLUNDER_HARD);
 
     // Knop voor terugkeren naar hoofdmenu
     lcd_draw_rect(100, 192, 120, 38, WHITE);
@@ -426,4 +452,3 @@ HighscoreAction display_highscore_handle_touch(uint16_t x, uint16_t y)
 
     return HIGHSCORE_NONE;
 }
-
