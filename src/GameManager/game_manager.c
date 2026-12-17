@@ -316,15 +316,26 @@ static void update_meteor(void)
             // Teken alleen wanneer het frame verandert
             if (explosion_frame != last_explosion_frame)
             {
-                // Verwijder alle vorige explosieframes
-                for (uint16_t i = 0; i < meteor_count; i++)
+                /*
+                 * Alleen wissen als het nodig is. Frame 0 komt op een plek
+                 * die bij de inslag net is schoongemaakt, en frame 1 is
+                 * groter dan frame 0 en tekent het volledig over. Alleen
+                 * het uitdovende frame 2 is kleiner en heeft een schone
+                 * ondergrond nodig. Dit scheelt veel achtergrond-herstel
+                 * precies op het moment van de inslag.
+                 */
+                if (explosion_frame == 2 &&
+                    last_explosion_frame != EXPLOSION_NO_FRAME)
                 {
-                    const MeteorEvent *meteor =
-                        meteor_get_event(i);
+                    for (uint16_t i = 0; i < meteor_count; i++)
+                    {
+                        const MeteorEvent *meteor =
+                            meteor_get_event(i);
 
-                    clear_meteor_position(
-                        meteor->x,
-                        meteor->y);
+                        clear_meteor_position(
+                            meteor->x,
+                            meteor->y);
+                    }
                 }
 
                 // Teken alle nieuwe explosieframes

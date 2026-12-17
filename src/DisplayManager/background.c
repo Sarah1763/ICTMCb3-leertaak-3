@@ -7,38 +7,51 @@
 #define GRASS_LIGHT  0x4CA9
 #define FLOWER_CENTER 0xFFE0
 
-static uint16_t grass_pixel(int x, int y)
-{
-    // Pseudo-random hash voor grotere gebieden
-    uint16_t bx = x / 64;
-    uint16_t by = y / 48;
+// Grootte van de grasvlakken die wel of geen donkere stippen hebben
+#define GRASS_AREA_WIDTH  64
+#define GRASS_AREA_HEIGHT 48
 
+// Hoe ver een bloem of grasspriet van zijn rasterpunt kan liggen
+#define DETAIL_MARGIN 10
+
+/*
+ * PRESTATIES: de ATmega328P heeft geen deelinstructie. Elke / of % op een
+ * 16-bit getal wordt een functieaanroep van ongeveer 200 klokcycli. De oude
+ * versie deed er per pixel drie (y / 48, h % 5 en light % 97), waardoor het
+ * herstellen van een 41 x 41 gebied achter een meteoriet tientallen
+ * milliseconden kostte. Bij een inslag van 10 meteorieten liep dat op tot
+ * meer dan een seconde.
+ *
+ * Nu wordt alles wat alleen van de rij of van het grasvlak afhangt één keer
+ * berekend, en worden de deelbaarheidstesten met een vermenigvuldiging
+ * gedaan (de AVR kan wel snel vermenigvuldigen). Het patroon is pixel voor
+ * pixel gelijk aan de oude versie.
+ *
+ * Truc: voor een oneven deler d bestaat een getal d_inv waarvoor
+ * d * d_inv = 1 (mod 65536). Dan geldt voor elke 16-bit n:
+ *     n % d == 0   <=>   (uint16_t)(n * d_inv) <= 65535 / d
+ */
+#define INVERSE_OF_3  0xAAABu   // 3  * 0xAAAB = 1 (mod 65536)
+#define INVERSE_OF_97 0xA3A1u   // 97 * 0xA3A1 = 1 (mod 65536)
+
+static uint8_t divisible_by_3(uint16_t n)
+{
+    return (uint16_t)(n * INVERSE_OF_3) <= 0xFFFFu / 3u;
+}
+
+static uint8_t divisible_by_97(uint16_t n)
+{
+    return (uint16_t)(n * INVERSE_OF_97) <= 0xFFFFu / 97u;
+}
+
+// Bepaal of een grasvlak (bx, by) donkere stippen bevat
+static uint8_t grass_area_has_dots(uint16_t bx, uint16_t by)
+{
     uint16_t h = bx * 73 + by * 151 + bx * by * 13;
     h ^= h >> 7;
     h ^= h << 5;
 
-    // Bepaal of dit gebied grasstructuren bevat
-    if ((h % 5) < 3)
-    {
-        // Regelmatig patroon van donkere stippen
-        if ((x % 4 == 0) && (y % 4 == 0))
-        {
-            uint16_t p = x * 37 + y * 91;
-            p ^= p >> 5;
-
-            if ((p % 3) != 0)
-                return GRASS_DARK;
-        }
-    }
-
-    // Verspreide lichtgroene pixels
-    uint16_t light = x * 127 + y * 53;
-    light ^= light >> 6;
-
-    if ((light % 97) == 0)
-        return GRASS_LIGHT;
-
-    return GRASS_BASE;
+    return (h % 5) < 3;
 }
 
 static uint16_t grass_hash(int x, int y)
@@ -144,8 +157,16 @@ static void draw_details_region(int x1, int y1, int x2, int y2)
 {
     for (int y = 15; y < LCD_HEIGHT - 8; y += 25)
     {
+        // Rijen die ver van het gebied liggen meteen overslaan
+        if (y + DETAIL_MARGIN < y1 || y - DETAIL_MARGIN > y2)
+            continue;
+
         for (int x = 12; x < LCD_WIDTH - 8; x += 29)
         {
+            // Kolommen die ver van het gebied liggen meteen overslaan
+            if (x + DETAIL_MARGIN < x1 || x - DETAIL_MARGIN > x2)
+                continue;
+
             uint16_t h = grass_hash(x, y);
 
             int px = x + (h % 13) - 6;
@@ -193,9 +214,54 @@ void lcd_draw_background_region(int x, int y, int width, int height)
 
     for (int py = y1; py <= y2; py++)
     {
+        // Waarden die alleen van de rij afhangen één keer per rij berekenen
+        uint16_t by = (uint16_t)py / GRASS_AREA_HEIGHT;
+        uint8_t dot_row = ((uint16_t)py % 4 == 0);
+        uint16_t dot_row_hash = py * 91;
+        uint16_t light_row_hash = py * 53;
+
+        // Grasvlak van de vorige pixel (0xFFFF = nog geen)
+        uint16_t area_bx = 0xFFFF;
+        uint8_t area_has_dots = 0;
+
         for (int px = x1; px <= x2; px++)
         {
-            write_color(grass_pixel(px, py));
+            // Alleen opnieuw berekenen bij het betreden van een nieuw vlak
+            uint16_t bx = (uint16_t)px / GRASS_AREA_WIDTH;
+
+            if (bx != area_bx)
+            {
+                area_bx = bx;
+                area_has_dots = grass_area_has_dots(bx, by);
+            }
+
+            uint16_t color = GRASS_BASE;
+            uint8_t dark = 0;
+
+            // Regelmatig patroon van donkere stippen
+            if (area_has_dots && dot_row && ((uint16_t)px % 4 == 0))
+            {
+                uint16_t p = px * 37 + dot_row_hash;
+                p ^= p >> 5;
+
+                dark = !divisible_by_3(p);
+            }
+
+            if (dark)
+            {
+                color = GRASS_DARK;
+            }
+            else
+            {
+                // Verspreide lichtgroene pixels
+                uint16_t light = px * 127 + light_row_hash;
+                light ^= light >> 6;
+
+                if (divisible_by_97(light))
+                    color = GRASS_LIGHT;
+            }
+
+            write_color(color);
         }
     }
 

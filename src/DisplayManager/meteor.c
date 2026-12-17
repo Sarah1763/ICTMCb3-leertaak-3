@@ -231,7 +231,8 @@ void lcd_draw_meteor(int x, int y)
                     continue;
             }
 
-            lcd_draw_rect(
+            // Gevuld blok: één schermvenster i.p.v. acht losse lijntjes
+            lcd_fill_rect(
                 start_x + col * METEOR_PIXEL_SIZE,
                 start_y + row * METEOR_PIXEL_SIZE,
                 METEOR_PIXEL_SIZE,
@@ -297,7 +298,8 @@ void lcd_draw_meteor_explosion(int x, int y, uint8_t frame)
                     continue;
             }
 
-            lcd_draw_rect(
+            // Gevuld blok: één schermvenster i.p.v. acht losse lijntjes
+            lcd_fill_rect(
                 start_x + col * METEOR_PIXEL_SIZE,
                 start_y + row * METEOR_PIXEL_SIZE,
                 METEOR_PIXEL_SIZE,
