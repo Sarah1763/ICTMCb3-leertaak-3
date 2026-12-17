@@ -12,6 +12,10 @@
 
 #define METEOR_FLIGHT_OFFSET_X 10
 #define METEOR_FLIGHT_OFFSET_Y 10
+#define METEOR_SEED_DIFFICULTY_SHIFT 14
+#define METEOR_SEED_RANDOM_MASK      0x3FFF
+
+static uint8_t meteor_difficulty = METEOR_MEDIUM;
 
 // Afzonderlijke RNG-status voor meteorieten
 static uint32_t meteor_rng_state = METEOR_RNG_DEFAULT_SEED;
@@ -31,21 +35,32 @@ typedef struct
 } MeteorDifficulty;
 
 // Moeilijkheidsinstellingen per minuut in Flash-geheugen
-static const MeteorDifficulty difficulty_table[METEOR_DIFFICULTY_LEVELS]
+static const MeteorDifficulty difficulty_table[3][METEOR_DIFFICULTY_LEVELS]
 PROGMEM =
 {
-    // Interval min/max, meteorieten min/max
-    {2, 3, 1, 3},   // Minuut 1
-    {2, 3, 2, 4},   // Minuut 2
-    {1, 3, 3, 5},   // Minuut 3
-    {1, 2, 3, 6},   // Minuut 4
-    {1, 2, 4, 7},   // Minuut 5
-    {1, 2, 5, 8},   // Minuut 6
-    {1, 1, 6, 9},   // Minuut 7
-    {1, 1, 7, 10},  // Minuut 8
-    {1, 1, 8, 10},  // Minuut 9
-    {1, 1, 9, 10}   // Minuut 10
+    // EASY
+    {
+        {3, 4, 1, 2}, {3, 4, 1, 3}, {2, 4, 2, 3}, {2, 3, 2, 4}, {2, 3, 3, 4},
+        {2, 3, 3, 5}, {2, 2, 4, 5}, {2, 2, 4, 6}, {2, 2, 5, 6}, {2, 2, 5, 7}
+    },
+    // MEDIUM
+    {
+            {2, 3, 1, 3}, {2, 3, 2, 4}, {1, 3, 3, 5}, {1, 2, 3, 6}, {1, 2, 4, 7},
+            {1, 2, 5, 8}, {1, 1, 6, 9}, {1, 1, 7, 10}, {1, 1, 8, 10}, {1, 1, 9, 10}
+    },
+    // HARD
+    {
+            {2, 2, 2, 4}, {1, 2, 3, 5}, {1, 2, 4, 6}, {1, 1, 5, 7}, {1, 1, 6, 8},
+            {1, 1, 7, 9}, {1, 1, 8, 10}, {1, 1, 9, 10}, {1, 1, 10, 10}, {1, 1, 10, 10}
+    }
 };
+
+// zin in de eerste 2 bit de moeilijkheid
+uint16_t meteor_make_seed(uint16_t seed, uint8_t difficulty)
+{
+    return (uint16_t)((seed & METEOR_SEED_RANDOM_MASK) |
+                      ((uint16_t)(difficulty + 1u) << METEOR_SEED_DIFFICULTY_SHIFT));
+}
 
 // Initialiseer de randomgenerator
 void meteor_init_rng(uint16_t seed)
@@ -130,10 +145,9 @@ static uint16_t meteor_generate_interval(void)
     uint8_t level = meteor_get_difficulty_level();
 
     uint8_t min_interval = pgm_read_byte(
-        &difficulty_table[level].min_interval);
-
+        &difficulty_table[meteor_difficulty][level].min_interval);
     uint8_t max_interval = pgm_read_byte(
-        &difficulty_table[level].max_interval);
+    &difficulty_table[meteor_difficulty][level].max_interval);
 
     return min_interval +
            meteor_random() %
@@ -146,10 +160,10 @@ static uint8_t meteor_generate_group_size(void)
     uint8_t level = meteor_get_difficulty_level();
 
     uint8_t min_group_size = pgm_read_byte(
-        &difficulty_table[level].min_group_size);
+        &difficulty_table[meteor_difficulty][level].min_group_size);
 
     uint8_t max_group_size = pgm_read_byte(
-        &difficulty_table[level].max_group_size);
+        &difficulty_table[meteor_difficulty][level].max_group_size);
 
     return min_group_size +
            meteor_random() %
@@ -204,6 +218,18 @@ void meteor_generate_next_group(void)
 // Initialiseer de meteorietplanning voor een nieuw potje
 void meteor_generate_planning(uint16_t seed)
 {
+    // Haal de moeilijkheid uit de bovenste 2 bits
+    uint8_t bits = (uint8_t)(seed >> METEOR_SEED_DIFFICULTY_SHIFT);
+
+    if (bits == 0u)
+    {
+        meteor_difficulty = METEOR_MEDIUM;   // seed zonder moeilijkheid
+    }
+    else
+    {
+        meteor_difficulty = bits - 1u;
+    }
+
     meteor_init_rng(seed);
 
     meteor_count = 0;

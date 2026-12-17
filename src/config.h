@@ -45,7 +45,10 @@
 #define PLAYER_UP_RIGHT   7
 
 #define BALL_RADIUS 6
-#define BALL_STEP 2
+
+#define PLAYER_SPEED 2
+#define MOVEMENT_SCALE 256
+#define DIAGONAL_FACTOR 181
 
 #define JOY_CENTER_X 128
 #define JOY_CENTER_Y 139
@@ -68,6 +71,10 @@
 #define METEOR_MIN_DISTANCE (METEOR_RADIUS * 2)
 #define METEOR_POSITION_ATTEMPTS 100
 
+#define METEOR_EASY   0
+#define METEOR_MEDIUM 1
+#define METEOR_HARD   2
+
 #define SURVIVAL_DURATION_SECONDS 600
 #define SUDDEN_DEATH_DURATION_SECONDS 45
 
@@ -89,6 +96,7 @@ extern uint8_t opponent_received;
 
 typedef enum
 {
+    DIFFICULTY,
     MENU,
     PLAYING,
     GAMEOVER,

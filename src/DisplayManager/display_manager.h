@@ -16,6 +16,7 @@ typedef enum
     MENU_PLUNDER,
     MENU_SURVIVAL,
     MENU_HIGHSCORE,
+    MENU_DIFFICULTY,
     MENU_VOLUME,
     MENU_DISCONNECT
 } MenuAction;
@@ -39,6 +40,15 @@ typedef enum
     PAUSE_RESUME,
     PAUSE_MENU
 } PauseAction;
+typedef enum
+{
+    DIFFICULTY_NONE,
+    DIFFICULTY_RESUME,
+    DIFFICULTY_MENU,
+    DIFFICULTY_EASY,
+    DIFFICULTY_MEDIUM,
+    DIFFICULTY_HARD
+} DifficultyAction;
 
 typedef enum
 {
@@ -54,6 +64,8 @@ void display_draw_game_over_screen(const GameState *game);
 void display_draw_pause_screen(void);
 void display_draw_highscore_screen(void);
 HighscoreAction display_highscore_handle_touch(uint16_t x, uint16_t y);
+void display_draw_diffuculty_screen(void);
+DifficultyAction display_difficulty_handle_touch(uint16_t x, uint16_t y);
 
 
 
