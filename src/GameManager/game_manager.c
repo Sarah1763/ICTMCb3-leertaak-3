@@ -13,8 +13,12 @@
 #include <stdint.h>
 #include "../DisplayManager/lcd.h"
 #include "../InputHandler/touch.h"
+#include "../DisplayManager/plunder_background.h"
+#include "../IRCommunication/ir_protocol.h"
 
 #include <stddef.h>
+
+#define PLUNDER_PREVIEW_SECONDS 120UL
 
 static uint8_t selected_game_mode;
 static uint8_t selected_difficulty = METEOR_MEDIUM;
@@ -504,32 +508,54 @@ void game_manager_receive_stop_diffuclty(void)
 
 
 // Ontvang de meteorietseed van de andere Arduino
-void game_manager_receive_seed(uint16_t seed)
+void game_manager_receive_start(uint16_t seed, uint8_t game_mode)
 {
-    // Negeer seedberichten tijdens een actief potje
+    // Negeer startberichten tijdens een actief potje
     if (current_screen == PLAYING)
     {
         return;
     }
 
     game_init(&game);
-    meteor_seed = seed;
-    meteor_generate_planning(meteor_seed);
 
-    current_meteor_index = 0;
-    next_warning_index = 0;
+    meteor_seed = seed;
+    selected_game_mode = game_mode;
 
     current_screen = PLAYING;
 
-    lcd_draw_background(
-        game.player1_lives,
-        game.player2_lives);
+    if (game_mode == IR_MODE_PLUNDER)
+{
+    game.game_mode = GAME_MODE_PLUNDER;
+    game.plunder_duration_seconds = PLUNDER_PREVIEW_SECONDS;
+
+        display_reset();
+
+        plunder_draw_screen(game.plunder_duration_seconds);
+    }
+    else
+    {
+        plunder_background_select(0);
+
+        meteor_generate_planning(meteor_seed);
+        reset_meteor_status();
+
+        lcd_draw_background(
+            game.player1_lives,
+            game.player2_lives);
+    }
 
     game_timer_start();
 }
 
+void game_manager_receive_seed(uint16_t seed)
+{
+    game_manager_receive_start(seed, IR_MODE_SURVIVAL);
+}
+
 void start_survival(void)
 {
+    plunder_background_select(0);
+
     uint16_t seed = meteor_make_seed(meteor_seed, selected_difficulty);
 
     ir_send_seed(seed);
@@ -547,6 +573,40 @@ void start_survival(void)
     game_timer_start();
 }
 
+static void start_plunder(void)
+{
+    game_init(&game);
+
+    game.game_mode = GAME_MODE_PLUNDER;
+    game.plunder_duration_seconds = PLUNDER_PREVIEW_SECONDS;
+
+    ir_send_game_start(meteor_seed, IR_MODE_PLUNDER);
+
+    current_screen = PLAYING;
+
+    display_reset();
+
+    plunder_draw_screen(game.plunder_duration_seconds);
+
+    game_timer_start();
+}
+
+static void start_selected_game(void)
+{
+    if (!ir_is_host() || !ir_is_connected())
+    {
+        return;
+    }
+
+    if (selected_game_mode == IR_MODE_PLUNDER)
+    {
+        start_plunder();
+    }
+    else
+    {
+        start_survival();
+    }
+}
 /*
  * Verwerkt één frame: invoer lezen, posities bijwerken, wisselen van
  * speler, multiplayergegevens uitwisselen en het scherm tekenen.
@@ -633,14 +693,15 @@ void game_manager_update(uint32_t opponent_x,
                     break;
 
                 case MENU_PLUNDER:
-                    debug_send_string(
-                        "PLUNDER geselecteerd\r\n");
+                    debug_send_string("PLUNDER geselecteerd\r\n");
+
+                    game_manager_receive_diffuclty(IR_MODE_PLUNDER);
                     break;
 
                 case MENU_SURVIVAL:
                     debug_send_string("SURVIVAL geselecteerd\r\n");
 
-                    game_manager_receive_diffuclty(0);
+                    game_manager_receive_diffuclty(IR_MODE_SURVIVAL);
                     break;
 
                 case MENU_HIGHSCORE:
@@ -681,17 +742,17 @@ void game_manager_update(uint32_t opponent_x,
                 {
                     case DIFFICULTY_EASY:
                         selected_difficulty = METEOR_EASY;
-                        start_survival();
+                        start_selected_game();
                         break;
 
                     case DIFFICULTY_MEDIUM:
                         selected_difficulty = METEOR_MEDIUM;
-                        start_survival();
+                        start_selected_game();
                         break;
 
                     case DIFFICULTY_HARD:
                         selected_difficulty = METEOR_HARD;
-                        start_survival();
+                        start_selected_game();
                         break;
 
                     case DIFFICULTY_MENU:
@@ -759,11 +820,30 @@ void game_manager_update(uint32_t opponent_x,
                 player);
         }
 
-        lcd_draw_clock();
+        if (game.game_mode == GAME_MODE_SURVIVAL)
+        {
+            lcd_draw_clock();
+        }
+        else if (game.game_mode == GAME_MODE_PLUNDER)
+        {
+            uint32_t elapsed_seconds = game_timer_get_seconds();
+            uint32_t remaining_seconds = 0;
+
+            if (elapsed_seconds < game.plunder_duration_seconds)
+            {
+                remaining_seconds =
+                    game.plunder_duration_seconds - elapsed_seconds;
+            }
+
+            plunder_draw_clock(remaining_seconds);
+        }
 
         multiplayer_receive(&game);
 
+        if (game.game_mode == GAME_MODE_SURVIVAL)
+        {
         update_meteor();
+        }
 
         // Controleer of het spel afgelopen is
         game_check_over(&game);

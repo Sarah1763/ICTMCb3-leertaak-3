@@ -20,6 +20,7 @@ uint8_t opponent_received = 0;
 int main(void)
 {
     uint16_t seed;
+    uint8_t game_mode;
 
     game_manager_init();
     make_memory();
@@ -27,10 +28,10 @@ int main(void)
     {
         game_manager_update(0, 0, 0);
 
-        // Seed van de andere console: hetzelfde potje starten
-        if (ir_get_seed(&seed))
+        // Seed en gamemode van de andere console ontvangen
+        if (ir_get_game_start(&seed, &game_mode))
         {
-            game_manager_receive_seed(seed);
+            game_manager_receive_start(seed, game_mode);
         }
 
         // Pauze, hervatten of stoppen van de andere console

@@ -1,6 +1,7 @@
 #include "../config.h"
 #include "lcd.h"
 #include <stdint.h>
+#include "plunder_background.h"
 
 #define GRASS_BASE   0x3C48
 #define GRASS_DARK   0x2B87
@@ -170,6 +171,12 @@ static void draw_details_region(int x1, int y1, int x2, int y2)
 
 void lcd_draw_background_region(int x, int y, int width, int height)
 {
+        if (plunder_background_is_active())
+    {
+        plunder_draw_background_region(x, y, width, height);
+        return;
+    }
+    
     int x1 = x;
     int y1 = y;
     int x2 = x + width - 1;

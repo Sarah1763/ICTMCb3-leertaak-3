@@ -201,8 +201,9 @@ void game_update_player(GameState *game, const ControllerInput *input,
 
 void game_live_down(GameState *game, int8_t player)
 {
-    // Voorkom schade wanneer het spel niet actief is
-    if (current_screen != PLAYING)
+    // Voorkom levensverlies buiten een actief Survival-potje
+    if (current_screen != PLAYING ||
+        game->game_mode != GAME_MODE_SURVIVAL)
     {
         return;
     }

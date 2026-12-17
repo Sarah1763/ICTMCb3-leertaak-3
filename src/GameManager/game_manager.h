@@ -11,6 +11,7 @@ void game_manager_update(uint32_t opponent_x,
                          uint8_t player);
 
 void game_manager_receive_seed(uint16_t seed);
+void game_manager_receive_start(uint16_t seed, uint8_t game_mode);
 
 void game_manager_receive_pause(void);
 

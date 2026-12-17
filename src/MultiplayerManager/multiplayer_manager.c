@@ -53,6 +53,11 @@ void multiplayer_receive(GameState *g)
     if (other.lives != g->player2_lives)
     {
         g->player2_lives = other.lives;
-        lcd_draw_lives(g->player1_lives, g->player2_lives);
+
+        if (g->game_mode == GAME_MODE_SURVIVAL)
+        {
+            lcd_draw_lives(g->player1_lives, g->player2_lives);
+        }
     }
+
 }

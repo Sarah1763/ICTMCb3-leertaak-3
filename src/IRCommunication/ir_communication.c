@@ -17,6 +17,7 @@ static volatile IrPlayerState my_state;
 static volatile uint8_t in_game = 0;      // 1 = ik heb een seed
 static volatile uint8_t seed_pending = 0; // 1 = ander heeft hem nog niet
 static volatile uint16_t seed_to_send = 0;
+static volatile uint8_t game_mode_to_send = IR_MODE_SURVIVAL; // 0 = survival, 1 = plunder
 
 /*
  * Commando's (pauze, hervatten, stoppen) gaan in het seed-veld van een
@@ -39,6 +40,7 @@ static volatile uint8_t command_repeats = 0; // nog zo vaak versturen
 static volatile IrPlayerState other_state;
 static volatile uint8_t other_state_new = 0;
 static volatile uint16_t received_seed = 0;
+static volatile uint8_t received_game_mode = IR_MODE_SURVIVAL;
 static volatile uint8_t received_seed_new = 0;
 static volatile uint8_t received_command = IR_CMD_NONE;
 static volatile uint8_t last_command_value = 0xFF; // nog niets ontvangen
@@ -81,13 +83,14 @@ static uint32_t make_state_frame(void)
     return frame;
 }
 
-// Startbericht met de seed.
-static uint32_t make_start_frame(uint16_t seed)
+// Startbericht met de seed en gamemode.
+static uint32_t make_start_frame(uint16_t seed, uint8_t game_mode)
 {
     uint32_t frame = 0;
 
     frame |= (uint32_t)IR_TYPE_START << IR_TYPE_SHIFT;
     frame |= (uint32_t)(seed & IR_SEED_MASK) << IR_SEED_SHIFT;
+    frame |= (uint32_t)(game_mode & IR_GAME_MODE_MASK) << IR_GAME_MODE_SHIFT;
     frame |= calculate_checksum(frame);
 
     return frame;
@@ -114,7 +117,7 @@ static void start_my_turn(void)
 
     if (seed_pending)
     {
-        frame = make_start_frame(seed_to_send); // tot de ander hem heeft
+        frame = make_start_frame(seed_to_send, game_mode_to_send); // startbericht
     }
     else if (command_repeats > 0)
     {
@@ -158,15 +161,19 @@ void ir_frame_received(uint32_t frame)
             }
         }
         else if (type == IR_TYPE_START)
+    {
+        // Alleen de eerste keer; een herhaling negeren.
+        if (!in_game)
         {
-            // Alleen de eerste keer; een herhaling negeren.
-            if (!in_game)
-            {
-                received_seed = (frame >> IR_SEED_SHIFT) & IR_SEED_MASK;
-                received_seed_new = 1;
-                in_game = 1;
-            }
+            received_seed = (frame >> IR_SEED_SHIFT) & IR_SEED_MASK;
+
+            received_game_mode = (frame >> IR_GAME_MODE_SHIFT)
+                                 & IR_GAME_MODE_MASK;
+
+            received_seed_new = 1;
+            in_game = 1;
         }
+    }
         else if (type == IR_TYPE_COMMAND)
         {
             uint8_t value = (uint8_t)((frame >> IR_SEED_SHIFT) & IR_SEED_MASK);
@@ -281,22 +288,28 @@ uint8_t ir_get_other_state(IrPlayerState *state)
     return result;
 }
 
-void ir_send_seed(uint16_t seed)
+void ir_send_game_start(uint16_t seed, uint8_t game_mode)
 {
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
     {
         seed_to_send = seed;
+        game_mode_to_send = game_mode;
         seed_pending = 1;
         in_game = 1;
 
-        // Oude commando's (bijv. een STOP) niet meer na de seed versturen
+        // Oude commando's niet meer versturen
         command_repeats = 0;
     }
 
     ir_become_host();
 }
 
-uint8_t ir_get_seed(uint16_t *seed)
+void ir_send_seed(uint16_t seed)
+{
+    ir_send_game_start(seed, IR_MODE_SURVIVAL);
+}
+
+uint8_t ir_get_game_start(uint16_t *seed, uint8_t *game_mode)
 {
     uint8_t result = 0;
 
@@ -305,12 +318,20 @@ uint8_t ir_get_seed(uint16_t *seed)
         if (received_seed_new)
         {
             *seed = received_seed;
+            *game_mode = received_game_mode;
             received_seed_new = 0;
             result = 1;
         }
     }
 
     return result;
+}
+
+uint8_t ir_get_seed(uint16_t *seed)
+{
+    uint8_t game_mode;
+
+    return ir_get_game_start(seed, &game_mode);
 }
 
 void ir_end_game(void)

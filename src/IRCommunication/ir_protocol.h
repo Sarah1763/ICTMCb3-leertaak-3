@@ -41,7 +41,7 @@
 #define IR_TYPE_MASK           0x3     // 2 enen
 #define IR_TYPE_STATE          0       // speltoestand (bijna altijd)
 #define IR_TYPE_START          1       // startbericht met seed
-#define IR_TYPE_COMMAND 2   // pauze / hervatten / stoppen
+#define IR_TYPE_COMMAND        2       // pauze / hervatten / stoppen
 
 // Controle door de compiler: past het nieuwe type in het frame?
 _Static_assert(IR_TYPE_COMMAND != IR_TYPE_STATE &&
@@ -66,7 +66,14 @@ _Static_assert(IR_TYPE_COMMAND <= IR_TYPE_MASK,
 // Startbericht (IR_TYPE_START)
 #define IR_SEED_SHIFT          14      // bit 29-14: seed
 #define IR_SEED_MASK           0xFFFF  // 16 enen
-                                       // bit 13-4: vrij voor later
+
+#define IR_GAME_MODE_SHIFT     13      // bit 13: gamemode
+#define IR_GAME_MODE_MASK      0x1     // 1 = survival, 0 = plunder
+
+#define IR_MODE_SURVIVAL       0        // survival mode
+#define IR_MODE_PLUNDER        1        // plunder mode
+
+                                       // bit 12-4: vrij voor later
 
 // Controlegetal: bit 3-0 (bij elk bericht hetzelfde)
 #define IR_CHECKSUM_MASK       0xF     // 4 enen
