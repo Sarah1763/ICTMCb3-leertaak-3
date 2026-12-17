@@ -16,6 +16,8 @@
 
 #include <stddef.h>
 
+static selected_game_mode;
+static uint8_t selected_difficulty = METEOR_MEDIUM;
 static GameState game;
 static uint8_t touch_was_pressed = 0;
 static uint8_t loaded_gameover_screen = 0;
@@ -450,6 +452,7 @@ void game_manager_receive_diffuclty(uint8_t gamemode)
         return;
     }
 
+    selected_game_mode = gamemode;
     current_screen = DIFFICULTY;
     loaded_diffuclty_screen = 0U;
     touch_was_pressed = 1U;
@@ -493,6 +496,25 @@ void game_manager_receive_seed(uint16_t seed)
         game.player1_lives,
         game.player2_lives);
 
+    game_timer_start();
+}
+
+void start_survival(void)
+{
+    uint16_t seed = meteor_make_seed(meteor_seed, selected_difficulty);
+
+    ir_send_seed(seed);
+
+    debug_send_string("Seed verstuurd: ");
+    debug_send_number(seed);
+    debug_send_string("\r\n");
+
+    meteor_generate_planning(seed);
+    reset_meteor_status();
+
+    current_screen = PLAYING;
+
+    lcd_draw_background(game.player1_lives, game.player2_lives);
     game_timer_start();
 }
 
@@ -569,9 +591,8 @@ void game_manager_update(uint32_t opponent_x,
                     }
                     else if (!ir_is_connected())
                     {
-                        game_manager_receive_diffuclty(0);
-                        // ir_become_host();
-                        // connect_pressed = 1;
+                        ir_become_host();
+                        connect_pressed = 1;
                     }
                     break;
 
@@ -589,45 +610,12 @@ void game_manager_update(uint32_t opponent_x,
                     debug_send_string("SURVIVAL geselecteerd\r\n");
 
                     game_manager_receive_diffuclty(0);
-                    // // Voorkom een ongeldige seed
-                    // if (meteor_seed == 0)
-                    // {
-                    //     meteor_seed = 1;
-                    // }
-                    //
-                    // // Verstuur de seed naar de andere Arduino
-                    // ir_send_seed(meteor_seed);
-                    //
-                    // debug_send_string("Seed verstuurd: ");
-                    // debug_send_number(meteor_seed);
-                    // debug_send_string("\r\n");
-                    //
-                    // // Genereer de meteorietplanning
-                    // meteor_generate_planning(meteor_seed);
-                    //
-                    // // Reset de meteorietstatus
-                    // reset_meteor_status();
-                    //
-                    // current_screen = PLAYING;
-                    //
-                    // lcd_draw_background(
-                    //     game.player1_lives,
-                    //     game.player2_lives);
-                    //
-                    // game_timer_start();
-
                     break;
 
                 case MENU_HIGHSCORE:
                     debug_send_string(
                         "HIGHSCORE geselecteerd\r\n");
                     break;
-
-                case MENU_VOLUME:
-                    debug_send_string(
-                        "VOLUME geselecteerd\r\n");
-                    break;
-
                 default:
                     break;
                 }
@@ -661,12 +649,22 @@ void game_manager_update(uint32_t opponent_x,
 
                 switch (action)
                 {
-                    case DIFFICULTY_MENU:
-                        debug_send_string("HOOFDMENU geselecteerd\r\n");
-                        game_manager_receive_stop_diffuclty();
+                    case DIFFICULTY_EASY:
+                        selected_difficulty = METEOR_EASY;
+                        start_survival();
                         break;
+
+                    case DIFFICULTY_MEDIUM:
+                        selected_difficulty = METEOR_MEDIUM;
+                        start_survival();
+                        break;
+
+                    case DIFFICULTY_HARD:
+                        selected_difficulty = METEOR_HARD;
+                        start_survival();
+                        break;
+
                     case DIFFICULTY_MENU:
-                        debug_send_string("HOOFDMENU geselecteerd\r\n");
                         game_manager_receive_stop_diffuclty();
                         break;
 
@@ -828,12 +826,9 @@ void game_manager_update(uint32_t opponent_x,
                     // Nieuwe seed, zodat beide consoles hetzelfde
                     // nieuwe potje spelen
                     meteor_seed++;
-                    if (meteor_seed == 0)
-                    {
-                        meteor_seed = 1;
-                    }
-                    ir_send_seed(meteor_seed);
-                    meteor_generate_planning(meteor_seed);
+                    uint16_t seed = meteor_make_seed(meteor_seed, selected_difficulty);
+                    ir_send_seed(seed);
+                    meteor_generate_planning(seed);
                     current_meteor_index = 0;
                     next_warning_index = 0;
 

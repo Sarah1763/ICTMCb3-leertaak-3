@@ -22,6 +22,8 @@ typedef enum
     METEOR_FINISHED
 } MeteorState;
 
+uint16_t meteor_make_seed(uint16_t seed, uint8_t difficulty);
+
 void meteor_init_rng(uint16_t seed);
 
 void meteor_generate_position(MeteorEvent *meteor);

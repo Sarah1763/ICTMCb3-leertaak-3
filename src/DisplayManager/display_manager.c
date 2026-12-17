@@ -4,6 +4,7 @@
 #include "../config.h"
 #include "IRCommunication/ir_communication.h"
 #include "../GameLogic/meteor_logic.h"
+#include "../GameLogic/difficulty.h"
 #include "meteor.h"
 #include "game_timer.h"
 
