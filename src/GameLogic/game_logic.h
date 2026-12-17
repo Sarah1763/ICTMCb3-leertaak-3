@@ -26,6 +26,13 @@ typedef struct
     int player2_x;
     int player2_y;
 
+    // Restwaarden voor nauwkeurige spelerbewegingen
+    int16_t player1_remainder_x;
+    int16_t player1_remainder_y;
+
+    int16_t player2_remainder_x;
+    int16_t player2_remainder_y;
+
     int player1_lives;
     int player2_lives;
 

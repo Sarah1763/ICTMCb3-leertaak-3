@@ -45,7 +45,10 @@
 #define PLAYER_UP_RIGHT   7
 
 #define BALL_RADIUS 6
-#define BALL_STEP 2
+
+#define PLAYER_SPEED 2
+#define MOVEMENT_SCALE 256
+#define DIAGONAL_FACTOR 181
 
 #define JOY_CENTER_X 128
 #define JOY_CENTER_Y 139
