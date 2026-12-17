@@ -71,6 +71,10 @@
 #define METEOR_MIN_DISTANCE (METEOR_RADIUS * 2)
 #define METEOR_POSITION_ATTEMPTS 100
 
+#define METEOR_EASY   0
+#define METEOR_MEDIUM 1
+#define METEOR_HARD   2
+
 #define SURVIVAL_DURATION_SECONDS 600
 #define SUDDEN_DEATH_DURATION_SECONDS 45
 
@@ -92,9 +96,11 @@ extern uint8_t opponent_received;
 
 typedef enum
 {
+    DIFFICULTY,
     MENU,
     PLAYING,
     GAMEOVER,
-    PAUSED
+    PAUSED,
+    HIGHSCORE
 } GameScreen;
 #endif

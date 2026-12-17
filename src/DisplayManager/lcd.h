@@ -19,7 +19,7 @@ void lcd_draw_pause_button(void);
 void lcd_draw_lives(int8_t player1_lives, int8_t player2_lives);
 void lcd_draw_clock(void);
 void lcd_draw_clock_game_over(void);
-
+void lcd_fill_rect(int x, int y, int width, int height, uint16_t color);
 void lcd_draw_lives(int8_t player1_lives, int8_t player2_lives);
 void lcd_draw_clock(void);
 #endif

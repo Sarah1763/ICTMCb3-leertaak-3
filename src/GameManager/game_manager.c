@@ -16,10 +16,14 @@
 
 #include <stddef.h>
 
+static uint8_t selected_game_mode;
+static uint8_t selected_difficulty = METEOR_MEDIUM;
 static GameState game;
 static uint8_t touch_was_pressed = 0;
 static uint8_t loaded_gameover_screen = 0;
 static uint8_t loaded_pause_screen = 0U;
+static uint8_t loaded_diffuclty_screen = 0U;
+static uint8_t loaded_highscore_screen = 0U;
 GameScreen current_screen = MENU;
 
 static uint16_t meteor_seed = 0;
@@ -406,6 +410,34 @@ void game_manager_receive_pause(void)
     touch_was_pressed = 1U;
 }
 
+void game_manager_receive_highscore(void)
+{
+    if (current_screen == PLAYING)
+    {
+        return;
+    }
+
+    current_screen = HIGHSCORE;
+    loaded_highscore_screen = 0U;
+    touch_was_pressed = 1U;
+}
+
+void game_manager_receive_stop_highscore(void)
+{
+    if (current_screen != HIGHSCORE)
+    {
+        return;
+    }
+
+    loaded_highscore_screen = 0U;
+    current_screen = MENU;
+    touch_was_pressed = 1U;
+    game_init(&game);
+    display_reset();
+    display_draw_menu();
+    shown_status = CONNECTION_NOT_CONNECTED;
+}
+
 void game_manager_receive_resume(void)
 {
     if (current_screen != PAUSED)
@@ -441,6 +473,35 @@ void game_manager_receive_stop(void)
     display_draw_menu();
     shown_status = CONNECTION_NOT_CONNECTED;
 }
+// 0= survival 1= plunder
+void game_manager_receive_diffuclty(uint8_t gamemode)
+{
+    if (current_screen == PLAYING)
+    {
+        return;
+    }
+
+    selected_game_mode = gamemode;
+    current_screen = DIFFICULTY;
+    loaded_diffuclty_screen = 0U;
+    touch_was_pressed = 1U;
+}
+void game_manager_receive_stop_diffuclty(void)
+{
+    if (current_screen != DIFFICULTY)
+    {
+        return;
+    }
+
+    loaded_diffuclty_screen = 0U;
+    current_screen = MENU;
+    touch_was_pressed = 1U;
+    game_init(&game);
+    display_reset();
+    display_draw_menu();
+    shown_status = CONNECTION_NOT_CONNECTED;
+}
+
 
 // Ontvang de meteorietseed van de andere Arduino
 void game_manager_receive_seed(uint16_t seed)
@@ -464,6 +525,25 @@ void game_manager_receive_seed(uint16_t seed)
         game.player1_lives,
         game.player2_lives);
 
+    game_timer_start();
+}
+
+void start_survival(void)
+{
+    uint16_t seed = meteor_make_seed(meteor_seed, selected_difficulty);
+
+    ir_send_seed(seed);
+
+    debug_send_string("Seed verstuurd: ");
+    debug_send_number(seed);
+    debug_send_string("\r\n");
+
+    meteor_generate_planning(seed);
+    reset_meteor_status();
+
+    current_screen = PLAYING;
+
+    lcd_draw_background(game.player1_lives, game.player2_lives);
     game_timer_start();
 }
 
@@ -515,9 +595,9 @@ void game_manager_update(uint32_t opponent_x,
                         touch_x,
                         touch_y);
 
-                // CONNECT mag altijd, de andere knoppen alleen als je host bent
-                if (action != MENU_CONNECT &&
-                    action != MENU_DISCONNECT &&
+                // Plunder en Survival mag alleen de host kiezen, de rest
+                // (CONNECT, DISCONNECT, HIGHSCORE, VOLUME) mag iedereen
+                if ((action == MENU_PLUNDER || action == MENU_SURVIVAL) &&
                     !ir_is_host())
                 {
                     debug_send_string("Alleen de host kan dit kiezen\r\n");
@@ -533,6 +613,8 @@ void game_manager_update(uint32_t opponent_x,
                 switch (action)
                 {
                 case MENU_CONNECT:
+                        game_manager_receive_diffuclty(0);
+
                     if (connect_pressed && !ir_is_connected())
                     {
                         ir_stop_connecting();
@@ -556,48 +638,14 @@ void game_manager_update(uint32_t opponent_x,
                     break;
 
                 case MENU_SURVIVAL:
-                    debug_send_string(
-                        "SURVIVAL geselecteerd\r\n");
+                    debug_send_string("SURVIVAL geselecteerd\r\n");
 
-                    // Voorkom een ongeldige seed
-                    if (meteor_seed == 0)
-                    {
-                        meteor_seed = 1;
-                    }
-
-                    // Verstuur de seed naar de andere Arduino
-                    ir_send_seed(meteor_seed);
-
-                    debug_send_string("Seed verstuurd: ");
-                    debug_send_number(meteor_seed);
-                    debug_send_string("\r\n");
-
-                    // Genereer de meteorietplanning
-                    meteor_generate_planning(meteor_seed);
-
-                    // Reset de meteorietstatus
-                    reset_meteor_status();
-
-                    current_screen = PLAYING;
-
-                    lcd_draw_background(
-                        game.player1_lives,
-                        game.player2_lives);
-
-                    game_timer_start();
-
+                    game_manager_receive_diffuclty(0);
                     break;
 
                 case MENU_HIGHSCORE:
-                    debug_send_string(
-                        "HIGHSCORE geselecteerd\r\n");
+                    game_manager_receive_highscore();
                     break;
-
-                case MENU_VOLUME:
-                    debug_send_string(
-                        "VOLUME geselecteerd\r\n");
-                    break;
-
                 default:
                     break;
                 }
@@ -606,6 +654,58 @@ void game_manager_update(uint32_t opponent_x,
         else
         {
             touch_was_pressed = 0;
+        }
+
+        return;
+    }
+
+    // difficulty
+    if (current_screen == DIFFICULTY)
+    {
+        if (!loaded_diffuclty_screen)
+        {
+            loaded_diffuclty_screen = 1U;
+            display_draw_diffuculty_screen();
+        }
+
+        if (touch_read_lcd(&touch_x, &touch_y))
+        {
+            if (!touch_was_pressed)
+            {
+                touch_was_pressed = 1U;
+
+                DifficultyAction action=
+                    display_difficulty_handle_touch(touch_x, touch_y);
+
+                switch (action)
+                {
+                    case DIFFICULTY_EASY:
+                        selected_difficulty = METEOR_EASY;
+                        start_survival();
+                        break;
+
+                    case DIFFICULTY_MEDIUM:
+                        selected_difficulty = METEOR_MEDIUM;
+                        start_survival();
+                        break;
+
+                    case DIFFICULTY_HARD:
+                        selected_difficulty = METEOR_HARD;
+                        start_survival();
+                        break;
+
+                    case DIFFICULTY_MENU:
+                        game_manager_receive_stop_diffuclty();
+                        break;
+
+                    default:
+                        break;
+                }
+            }
+        }
+        else
+        {
+            touch_was_pressed = 0U;
         }
 
         return;
@@ -675,8 +775,7 @@ void game_manager_update(uint32_t opponent_x,
     }
 
     // PAUSED
-    if (current_screen == PAUSED)
-    {
+    if (current_screen == PAUSED){
         if (!loaded_pause_screen)
         {
             loaded_pause_screen = 1U;
@@ -706,6 +805,44 @@ void game_manager_update(uint32_t opponent_x,
                     debug_send_string("HOOFDMENU geselecteerd\r\n");
                     ir_send_stop();
                     game_manager_receive_stop();
+                    break;
+
+                default:
+                    break;
+                }
+            }
+        }
+        else
+        {
+            touch_was_pressed = 0U;
+        }
+
+        return;
+    }
+
+    // HIGHSCORE
+    if (current_screen == HIGHSCORE)
+    {
+        if (!loaded_highscore_screen)
+        {
+            loaded_highscore_screen = 1U;
+            display_draw_highscore_screen();
+        }
+
+        if (touch_read_lcd(&touch_x, &touch_y))
+        {
+            if (!touch_was_pressed)
+            {
+                touch_was_pressed = 1U;
+
+                HighscoreAction action =
+                    display_highscore_handle_touch(touch_x, touch_y);
+
+                switch (action)
+                {
+                case HIGHSCORE_MENU:
+                    debug_send_string("HOOFDMENU geselecteerd\r\n");
+                    game_manager_receive_stop_highscore();
                     break;
 
                 default:
@@ -757,12 +894,9 @@ void game_manager_update(uint32_t opponent_x,
                     // Nieuwe seed, zodat beide consoles hetzelfde
                     // nieuwe potje spelen
                     meteor_seed++;
-                    if (meteor_seed == 0)
-                    {
-                        meteor_seed = 1;
-                    }
-                    ir_send_seed(meteor_seed);
-                    meteor_generate_planning(meteor_seed);
+                    uint16_t seed = meteor_make_seed(meteor_seed, selected_difficulty);
+                    ir_send_seed(seed);
+                    meteor_generate_planning(seed);
                     current_meteor_index = 0;
                     next_warning_index = 0;
 

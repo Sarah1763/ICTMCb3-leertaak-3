@@ -4,7 +4,7 @@
 #include "background.h"
 #include "game_timer.h"
 #include "../config.h"
-
+#include "../GameLogic/high_score.h"
 #include <stddef.h>
 #include <stdio.h>
 #include <util/delay.h>
@@ -703,6 +703,7 @@ void lcd_draw_clock_game_over(void)
     {
         seconds = game_seconds;
     }
+    check_highscore(seconds);
 
     uint8_t minutes = (seconds / 60) % 100;
     uint8_t secs = seconds % 60;

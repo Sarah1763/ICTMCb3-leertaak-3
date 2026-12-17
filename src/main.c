@@ -6,7 +6,7 @@
 #include "IRCommunication/ir_communication.h"
 #include "IRCommunication/ir_transmitter.h"
 #include "DisplayManager/game_timer.h"
-
+#include "GameLogic/high_score.h"
 #include "IRCommunication/ir_protocol.h"
 
 uint16_t opponent_x = 0;
@@ -22,7 +22,7 @@ int main(void)
     uint16_t seed;
 
     game_manager_init();
-
+    make_memory();
     while (1)
     {
         game_manager_update(0, 0, 0);
