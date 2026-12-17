@@ -14,23 +14,6 @@
 // Hoe ver een bloem of grasspriet van zijn rasterpunt kan liggen
 #define DETAIL_MARGIN 10
 
-/*
- * PRESTATIES: de ATmega328P heeft geen deelinstructie. Elke / of % op een
- * 16-bit getal wordt een functieaanroep van ongeveer 200 klokcycli. De oude
- * versie deed er per pixel drie (y / 48, h % 5 en light % 97), waardoor het
- * herstellen van een 41 x 41 gebied achter een meteoriet tientallen
- * milliseconden kostte. Bij een inslag van 10 meteorieten liep dat op tot
- * meer dan een seconde.
- *
- * Nu wordt alles wat alleen van de rij of van het grasvlak afhangt één keer
- * berekend, en worden de deelbaarheidstesten met een vermenigvuldiging
- * gedaan (de AVR kan wel snel vermenigvuldigen). Het patroon is pixel voor
- * pixel gelijk aan de oude versie.
- *
- * Truc: voor een oneven deler d bestaat een getal d_inv waarvoor
- * d * d_inv = 1 (mod 65536). Dan geldt voor elke 16-bit n:
- *     n % d == 0   <=>   (uint16_t)(n * d_inv) <= 65535 / d
- */
 #define INVERSE_OF_3  0xAAABu   // 3  * 0xAAAB = 1 (mod 65536)
 #define INVERSE_OF_97 0xA3A1u   // 97 * 0xA3A1 = 1 (mod 65536)
 

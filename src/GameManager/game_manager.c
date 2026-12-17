@@ -316,14 +316,6 @@ static void update_meteor(void)
             // Teken alleen wanneer het frame verandert
             if (explosion_frame != last_explosion_frame)
             {
-                /*
-                 * Alleen wissen als het nodig is. Frame 0 komt op een plek
-                 * die bij de inslag net is schoongemaakt, en frame 1 is
-                 * groter dan frame 0 en tekent het volledig over. Alleen
-                 * het uitdovende frame 2 is kleiner en heeft een schone
-                 * ondergrond nodig. Dit scheelt veel achtergrond-herstel
-                 * precies op het moment van de inslag.
-                 */
                 if (explosion_frame == 2 &&
                     last_explosion_frame != EXPLOSION_NO_FRAME)
                 {
