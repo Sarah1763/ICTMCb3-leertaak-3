@@ -64,10 +64,8 @@ void display_draw_menu(void)
 
     // Knop voor verbinden van apparaten
     lcd_draw_rect(35, 115, 250, 35, WHITE);
-    lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
-
+    lcd_draw_string(70, 125, "CONNECT DEVICES", WHITE, BLACK, 2);
     display_draw_menu_buttons();
-
 }
 
 // Alle teksten zijn 16 tekens, zodat de nieuwe de oude helemaal bedekt.
@@ -82,27 +80,25 @@ void display_draw_connection_status(ConnectionStatus status)
         }
         else
         {
-            lcd_draw_string(10, 10, "O VERBONDEN     ", GREEN, BLACK, 1);
+            lcd_draw_string(10, 10, "O CONNECTED - Host    ", GREEN, BLACK, 1);
         }
-        lcd_draw_string(40, 125, "VERBINDING VERBREKEN", WHITE, BLACK, 2);
+        lcd_draw_string(100, 125, "DISCONNECT", WHITE, BLACK, 2);
         break;
 
     case CONNECTION_SEARCHING:
-        lcd_draw_string(10, 10, "O ZOEKEN...     ", YELLOW, BLACK, 1);
-
+        lcd_draw_string(10, 10, "O SEARCHING...        ", YELLOW, BLACK, 1);
         // Knoptekst aanpassen tijdens het zoeken
-        lcd_draw_string(55, 125, "STOP VERBINDEN  ", WHITE, BLACK, 2);
+        lcd_draw_string(124, 125, "CANCEL", WHITE, BLACK, 2);
         break;
 
     default:
-        lcd_draw_string(10, 10, "O NIET VERBONDEN", WHITE, BLACK, 1);
-
+        lcd_draw_string(10, 10, "O NOT CONNECTED       ", WHITE, BLACK, 1);
         // Oorspronkelijke knoptekst herstellen
-        lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
+        lcd_draw_string(70, 125, "CONNECT DEVICES", WHITE, BLACK, 2);
         break;
     }
 
-        display_draw_menu_buttons();
+    display_draw_menu_buttons();
 }
 
 MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
@@ -119,7 +115,8 @@ MenuAction display_menu_handle_touch(uint16_t x, uint16_t y)
         return MENU_CONNECT;
     }
 
-    if(ir_is_connected()) {
+    if (ir_is_connected())
+    {
         // Plunder
         if (x >= 25 && x <= 155 &&
             y >= 175 && y <= 220)
@@ -160,8 +157,7 @@ static void restore_meteor_warnings(int x, int y)
 
     game_timer_get_time(
         &elapsed_seconds,
-        &elapsed_milliseconds
-    );
+        &elapsed_milliseconds);
 
     const int overlap_distance =
         METEOR_RADIUS + BALL_RADIUS;
@@ -176,8 +172,7 @@ static void restore_meteor_warnings(int x, int y)
         MeteorState state = meteor_get_state(
             meteor,
             elapsed_seconds,
-            elapsed_milliseconds
-        );
+            elapsed_milliseconds);
 
         if (state != METEOR_WARNING)
         {
@@ -196,8 +191,7 @@ static void restore_meteor_warnings(int x, int y)
         {
             lcd_draw_meteor_warning(
                 meteor->x,
-                meteor->y
-            );
+                meteor->y);
         }
     }
 }
@@ -224,17 +218,15 @@ void display_draw_player(const GameState *game)
             BALL_RADIUS * 2 + 1);
     }
     // Herstel waarschuwingen onder de oude positie van speler 1.
-    if (old_x1 != NO_POSITION
-        && (old_x1 != game->player_x ||
-            old_y1 != game->player_y))
+    if (old_x1 != NO_POSITION && (old_x1 != game->player_x ||
+                                  old_y1 != game->player_y))
     {
         restore_meteor_warnings(old_x1, old_y1);
     }
 
     // Herstel waarschuwingen onder de oude positie van speler 2.
-    if (old_x2 != NO_POSITION
-        && (old_x2 != game->player2_x ||
-            old_y2 != game->player2_y))
+    if (old_x2 != NO_POSITION && (old_x2 != game->player2_x ||
+                                  old_y2 != game->player2_y))
     {
         restore_meteor_warnings(old_x2, old_y2);
     }
@@ -389,7 +381,6 @@ void display_draw_game_over_screen(const GameState *game)
     player2_direction = PLAYER_LEFT;
 }
 
-
 GameoverAction display_game_over_handle_touch(uint16_t x, uint16_t y)
 {
     // Opnieuw spelen
@@ -476,7 +467,6 @@ DifficultyAction display_difficulty_handle_touch(uint16_t x, uint16_t y)
 
     return DIFFICULTY_NONE;
 }
-
 
 void display_draw_diffuculty_screen(void)
 {
@@ -571,7 +561,6 @@ HighscoreAction display_highscore_handle_touch(uint16_t x, uint16_t y)
     {
         return HIGHSCORE_MENU;
     }
-
 
     return HIGHSCORE_NONE;
 }
