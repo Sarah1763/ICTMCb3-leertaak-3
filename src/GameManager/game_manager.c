@@ -316,15 +316,18 @@ static void update_meteor(void)
             // Teken alleen wanneer het frame verandert
             if (explosion_frame != last_explosion_frame)
             {
-                // Verwijder alle vorige explosieframes
-                for (uint16_t i = 0; i < meteor_count; i++)
+                if (explosion_frame == 2 &&
+                    last_explosion_frame != EXPLOSION_NO_FRAME)
                 {
-                    const MeteorEvent *meteor =
-                        meteor_get_event(i);
+                    for (uint16_t i = 0; i < meteor_count; i++)
+                    {
+                        const MeteorEvent *meteor =
+                            meteor_get_event(i);
 
-                    clear_meteor_position(
-                        meteor->x,
-                        meteor->y);
+                        clear_meteor_position(
+                            meteor->x,
+                            meteor->y);
+                    }
                 }
 
                 // Teken alle nieuwe explosieframes
