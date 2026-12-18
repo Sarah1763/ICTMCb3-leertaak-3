@@ -718,7 +718,7 @@ void lcd_draw_clock_game_over(void)
     buffer[5] = '\0';
 
     char display_buffer[12];
-    sprintf(display_buffer, "TIJD: %s", buffer);
+    sprintf(display_buffer, "TIME: %s", buffer);
     lcd_draw_string(90, 90, display_buffer, WHITE, BLACK, 2);
 }
 
