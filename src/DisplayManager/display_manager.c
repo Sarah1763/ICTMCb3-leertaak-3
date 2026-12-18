@@ -76,7 +76,7 @@ void display_draw_connection_status(ConnectionStatus status)
     case CONNECTION_CONNECTED:
         if (ir_is_host())
         {
-            lcd_draw_string(10, 10, "O VERBONDEN - Host     ", GREEN, BLACK, 1);
+            lcd_draw_string(10, 10, "O CONNECTED - Host    ", GREEN, BLACK, 1);
         }
         else
         {
