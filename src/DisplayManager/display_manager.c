@@ -371,12 +371,10 @@ void display_draw_game_over_screen(const GameState *game)
 
     // Knop opnieuw spelen
     lcd_draw_rect(45, 120, 230, 40, WHITE);
-    lcd_draw_string(76, 133, "OPNIEUW SPELEN", WHITE, BLACK, 2);
-
+    lcd_draw_string(100, 133, "PLAY AGAIN", WHITE, BLACK, 2);
     // Knop hoofdmenu
     lcd_draw_rect(45, 180, 230, 40, WHITE);
-    lcd_draw_string(106, 193, "HOOFDMENU", WHITE, BLACK, 2);
-
+    lcd_draw_string(106, 193, "MAIN MENU", WHITE, BLACK, 2);
     player1_direction = PLAYER_RIGHT;
     player2_direction = PLAYER_LEFT;
 }
