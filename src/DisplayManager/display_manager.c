@@ -80,7 +80,7 @@ void display_draw_connection_status(ConnectionStatus status)
         }
         else
         {
-            lcd_draw_string(10, 10, "O CONNECTED - Host    ", GREEN, BLACK, 1);
+            lcd_draw_string(10, 10, "O CONNECTED           ", GREEN, BLACK, 1);
         }
         lcd_draw_string(100, 125, "DISCONNECT", WHITE, BLACK, 2);
         break;
