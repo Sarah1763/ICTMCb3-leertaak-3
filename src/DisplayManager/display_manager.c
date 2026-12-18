@@ -537,9 +537,8 @@ void display_draw_highscore_screen(void)
     // Kolomkoppen, met in grijs wat er gemeten wordt
     lcd_draw_string(108, 40, "SURVIVAL", WHITE, BLACK, 2);
     lcd_draw_string(222, 40, "PLUNDER", WHITE, BLACK, 2);
-    lcd_draw_string(143, 58, "TIJD", 0x8410, BLACK, 1);
-    lcd_draw_string(245, 58, "MUNTEN", 0x8410, BLACK, 1);
-
+    lcd_draw_string(143, 58, "TIME", 0x8410, BLACK, 1);
+    lcd_draw_string(248, 58, "COINS", 0x8410, BLACK, 1);
     // Eén rij per moeilijkheid
     draw_highscore_row(70, "EASY", GREEN, HIGH_SCORE_SURVIVAL_EASY, HIGH_SCORE_PLUNDER_EASY);
     draw_highscore_row(108, "NORMAL", 0xFD20, HIGH_SCORE_SURVIVAL_NORMAL, HIGH_SCORE_PLUNDER_NORMAL);
@@ -547,7 +546,7 @@ void display_draw_highscore_screen(void)
 
     // Knop voor terugkeren naar hoofdmenu
     lcd_draw_rect(100, 192, 120, 38, WHITE);
-    lcd_draw_string(119, 204, "< TERUG", WHITE, BLACK, 2);
+    lcd_draw_string(124, 204, "< BACK", WHITE, BLACK, 2);
 }
 HighscoreAction display_highscore_handle_touch(uint16_t x, uint16_t y)
 {
