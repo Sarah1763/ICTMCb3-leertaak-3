@@ -13,7 +13,7 @@
 #define METEOR_FLIGHT_OFFSET_X 10
 #define METEOR_FLIGHT_OFFSET_Y 10
 #define METEOR_SEED_DIFFICULTY_SHIFT 14
-#define METEOR_SEED_RANDOM_MASK      0x3FFF
+#define METEOR_SEED_RANDOM_MASK 0x3FFF
 
 static uint8_t meteor_difficulty = METEOR_MEDIUM;
 
@@ -35,26 +35,17 @@ typedef struct
 } MeteorDifficulty;
 
 // Moeilijkheidsinstellingen per minuut in Flash-geheugen
-static const MeteorDifficulty difficulty_table[3][METEOR_DIFFICULTY_LEVELS]
-PROGMEM =
-{
-    // EASY
+static const MeteorDifficulty difficulty_table[3][METEOR_DIFFICULTY_LEVELS] PROGMEM =
     {
-        {3, 4, 1, 2}, {3, 4, 1, 3}, {2, 4, 2, 3}, {2, 3, 2, 4}, {2, 3, 3, 4},
-        {2, 3, 3, 5}, {2, 2, 4, 5}, {2, 2, 4, 6}, {2, 2, 5, 6}, {2, 2, 5, 7}
-    },
-    // MEDIUM
-    {
-            {2, 3, 1, 3}, {2, 3, 2, 4}, {1, 3, 3, 5}, {1, 2, 3, 6}, {1, 2, 4, 7},
-            {1, 2, 5, 8}, {1, 1, 6, 9}, {1, 1, 7, 10}, {1, 1, 8, 10}, {1, 1, 9, 10}
-    },
-    // HARD
-    {
-            {2, 2, 2, 4}, {1, 2, 3, 5}, {1, 2, 4, 6}, {1, 1, 5, 7}, {1, 1, 6, 8},
-            {1, 1, 7, 9}, {1, 1, 8, 10}, {1, 1, 9, 10}, {1, 1, 10, 10}, {1, 1, 10, 10}
-    }
-};
-
+        // EASY
+        {
+            {4, 5, 1, 2}, {4, 5, 1, 2}, {3, 5, 1, 3}, {3, 4, 2, 3}, {3, 4, 2, 4}, {3, 4, 2, 4}, {3, 3, 3, 4}, {2, 3, 3, 5}, {2, 3, 4, 5}, {2, 3, 4, 6}},
+        // MEDIUM
+        {
+            {3, 4, 1, 3}, {3, 4, 2, 3}, {2, 4, 2, 4}, {2, 3, 3, 4}, {2, 3, 3, 5}, {2, 3, 4, 6}, {2, 2, 4, 6}, {2, 2, 5, 7}, {1, 2, 5, 8}, {1, 2, 6, 8}},
+        // HARD
+        {
+            {2, 3, 2, 4}, {2, 3, 3, 5}, {2, 2, 3, 5}, {2, 2, 4, 6}, {1, 2, 4, 7}, {1, 2, 5, 8}, {1, 2, 6, 8}, {1, 1, 6, 9}, {1, 1, 7, 9}, {1, 1, 8, 10}}};
 // zin in de eerste 2 bit de moeilijkheid
 uint16_t meteor_make_seed(uint16_t seed, uint8_t difficulty)
 {
@@ -147,11 +138,11 @@ static uint16_t meteor_generate_interval(void)
     uint8_t min_interval = pgm_read_byte(
         &difficulty_table[meteor_difficulty][level].min_interval);
     uint8_t max_interval = pgm_read_byte(
-    &difficulty_table[meteor_difficulty][level].max_interval);
+        &difficulty_table[meteor_difficulty][level].max_interval);
 
     return min_interval +
            meteor_random() %
-           (max_interval - min_interval + 1);
+               (max_interval - min_interval + 1);
 }
 
 // Genereer het aantal meteorieten op basis van de moeilijkheid
@@ -167,9 +158,8 @@ static uint8_t meteor_generate_group_size(void)
 
     return min_group_size +
            meteor_random() %
-           (max_group_size - min_group_size + 1);
+               (max_group_size - min_group_size + 1);
 }
-
 
 // Genereer de eerstvolgende groep meteorieten
 void meteor_generate_next_group(void)
@@ -229,7 +219,7 @@ void meteor_generate_planning(uint16_t seed)
 
     if (bits == 0u)
     {
-        meteor_difficulty = METEOR_MEDIUM;   // seed zonder moeilijkheid
+        meteor_difficulty = METEOR_MEDIUM; // seed zonder moeilijkheid
     }
     else
     {
@@ -284,8 +274,7 @@ MeteorState meteor_get_state(const MeteorEvent *meteor,
     }
 
     // Waarschuwing tonen voor de meteoriet verschijnt
-    if (meteor->impact_time - elapsed_seconds
-        <= METEOR_WARNING_TIME)
+    if (meteor->impact_time - elapsed_seconds <= METEOR_WARNING_TIME)
     {
         return METEOR_WARNING;
     }
@@ -318,8 +307,7 @@ void meteor_get_falling_position(
 
     // Verdeel de beweging in stappen van 50 ms
     uint16_t flight_time =
-        (elapsed_milliseconds / METEOR_FRAME_INTERVAL_MS)
-        * METEOR_FRAME_INTERVAL_MS;
+        (elapsed_milliseconds / METEOR_FRAME_INTERVAL_MS) * METEOR_FRAME_INTERVAL_MS;
 
     if (flight_time > METEOR_FALLING_TIME_MS)
     {
@@ -328,12 +316,10 @@ void meteor_get_falling_position(
 
     // Bereken de positie tussen beginpunt en impactlocatie
     *x = start_x +
-         ((int32_t)(meteor->x - start_x) * flight_time)
-         / METEOR_FALLING_TIME_MS;
+         ((int32_t)(meteor->x - start_x) * flight_time) / METEOR_FALLING_TIME_MS;
 
     *y = start_y +
-         ((int32_t)(meteor->y - start_y) * flight_time)
-         / METEOR_FALLING_TIME_MS;
+         ((int32_t)(meteor->y - start_y) * flight_time) / METEOR_FALLING_TIME_MS;
 }
 
 // Controleer of een speler geraakt wordt door een meteoriet
