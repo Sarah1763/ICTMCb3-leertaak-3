@@ -17,4 +17,6 @@ uint16_t game_timer_get_milliseconds(void);
 void game_timer_get_time(uint32_t *seconds,
                          uint16_t *milliseconds);
 
-#endif /* GAME_TIMER_H */
+uint32_t game_timer_get_system_milliseconds(void);
+
+#endif

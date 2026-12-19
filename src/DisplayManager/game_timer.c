@@ -7,6 +7,7 @@
 volatile uint32_t game_seconds = 0;
 static volatile uint16_t millisecond_counter = 0;
 static volatile uint8_t game_timer_running = 0;
+static volatile uint32_t system_milliseconds = 0;
 
 void game_timer_init(void)
 {
@@ -29,6 +30,7 @@ void game_timer_init(void)
 
 ISR(TIMER2_COMPA_vect)
 {
+    system_milliseconds++;
     ir_tick_1ms();
     if (game_timer_running)
     {
@@ -106,4 +108,16 @@ void game_timer_get_time(uint32_t *seconds,
         *seconds = game_seconds;
         *milliseconds = millisecond_counter;
     }
+}
+// Lees de systeemtijd veilig uit
+uint32_t game_timer_get_system_milliseconds(void)
+{
+    uint32_t milliseconds;
+
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
+    {
+        milliseconds = system_milliseconds;
+    }
+
+    return milliseconds;
 }
