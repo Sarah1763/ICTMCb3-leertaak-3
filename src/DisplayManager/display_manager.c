@@ -349,6 +349,16 @@ void display_draw_game_over_screen(const GameState *game)
 {
     lcd_fill_screen(BLACK);
 
+    // Spelmodus weergeven
+    if (game->game_mode == GAME_MODE_SURVIVAL)
+    {
+        lcd_draw_string(112, 8, "SURVIVAL", WHITE, BLACK, 2);
+    }
+    else if (game->game_mode == GAME_MODE_PLUNDER)
+    {
+        lcd_draw_string(118, 8, "PLUNDER", WHITE, BLACK, 2);
+    }
+
     // Titel
     lcd_draw_string(79, 30, "GAME OVER", RED, BLACK, 3);
 
