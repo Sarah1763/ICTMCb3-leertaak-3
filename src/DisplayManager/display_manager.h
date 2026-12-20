@@ -67,6 +67,6 @@ HighscoreAction display_highscore_handle_touch(uint16_t x, uint16_t y);
 void display_draw_diffuculty_screen(void);
 DifficultyAction display_difficulty_handle_touch(uint16_t x, uint16_t y);
 
-
+void display_draw_countdown(uint8_t number);
 
 #endif

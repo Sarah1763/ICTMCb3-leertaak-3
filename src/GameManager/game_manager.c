@@ -24,6 +24,12 @@ static uint8_t loaded_gameover_screen = 0;
 static uint8_t loaded_pause_screen = 0U;
 static uint8_t loaded_diffuclty_screen = 0U;
 static uint8_t loaded_highscore_screen = 0U;
+
+// Variabelen voor de countdown
+static uint32_t countdown_start_ms = 0U;
+static uint8_t countdown_last_number = 0U;
+static uint8_t countdown_is_resume = 0U;
+
 GameScreen current_screen = MENU;
 
 static uint16_t meteor_seed = 0;
@@ -47,6 +53,53 @@ static uint16_t last_meteor_frame = METEOR_NO_FRAME;
 
 // Laatst getekende explosieframe
 static uint8_t last_explosion_frame = EXPLOSION_NO_FRAME;
+
+static void redraw_active_meteors(void);
+
+// Start de countdown voordat het spel begint
+static void start_countdown(void)
+{
+    game_timer_stop();
+    countdown_start_ms = game_timer_get_system_milliseconds();
+    countdown_last_number = 0U;
+    countdown_is_resume = 0U;
+    lcd_fill_screen(BLACK);
+    current_screen = COUNTDOWN;
+}
+
+// Verwerk de countdown zonder de speeltijd te laten lopen
+static void update_countdown(void)
+{
+    uint32_t elapsed = game_timer_get_system_milliseconds() - countdown_start_ms;
+
+    if (elapsed >= 3000UL)
+    {
+        current_screen = PLAYING;
+        lcd_draw_background(game.player1_lives, game.player2_lives);
+
+        if (countdown_is_resume)
+        {
+            display_reset();
+            redraw_active_meteors();
+            display_draw_player(&game);
+            lcd_draw_clock();
+            game_timer_resume();
+        }
+        else
+        {
+            game_timer_start();
+        }
+        return;
+    }
+
+    uint8_t number = 3U - (elapsed / 1000UL);
+
+    if (number != countdown_last_number)
+    {
+        display_draw_countdown(number);
+        countdown_last_number = number;
+    }
+}
 
 void game_manager_init(void)
 {
@@ -449,14 +502,10 @@ void game_manager_receive_resume(void)
     }
 
     loaded_pause_screen = 0U;
-    current_screen = PLAYING;
     touch_was_pressed = 1U;
-    lcd_draw_background(game.player1_lives, game.player2_lives);
-    display_reset();
-    redraw_active_meteors();
-    display_draw_player(&game);
-    lcd_draw_clock();
-    game_timer_resume();
+
+    start_countdown();
+    countdown_is_resume = 1U;
 }
 
 void game_manager_receive_stop(void)
@@ -505,7 +554,6 @@ void game_manager_receive_stop_diffuclty(void)
     shown_status = CONNECTION_NOT_CONNECTED;
 }
 
-
 // Ontvang de meteorietseed van de andere Arduino
 void game_manager_receive_seed(uint16_t seed)
 {
@@ -522,13 +570,7 @@ void game_manager_receive_seed(uint16_t seed)
     current_meteor_index = 0;
     next_warning_index = 0;
 
-    current_screen = PLAYING;
-
-    lcd_draw_background(
-        game.player1_lives,
-        game.player2_lives);
-
-    game_timer_start();
+    start_countdown();
 }
 
 void start_survival(void)
@@ -544,10 +586,7 @@ void start_survival(void)
     meteor_generate_planning(seed);
     reset_meteor_status();
 
-    current_screen = PLAYING;
-
-    lcd_draw_background(game.player1_lives, game.player2_lives);
-    game_timer_start();
+    start_countdown();
 }
 
 /*
@@ -616,7 +655,7 @@ void game_manager_update(uint32_t opponent_x,
                 switch (action)
                 {
                 case MENU_CONNECT:
-                        game_manager_receive_diffuclty(0);
+                    game_manager_receive_diffuclty(0);
 
                     if (connect_pressed && !ir_is_connected())
                     {
@@ -677,32 +716,32 @@ void game_manager_update(uint32_t opponent_x,
             {
                 touch_was_pressed = 1U;
 
-                DifficultyAction action=
+                DifficultyAction action =
                     display_difficulty_handle_touch(touch_x, touch_y);
 
                 switch (action)
                 {
-                    case DIFFICULTY_EASY:
-                        selected_difficulty = METEOR_EASY;
-                        start_survival();
-                        break;
+                case DIFFICULTY_EASY:
+                    selected_difficulty = METEOR_EASY;
+                    start_survival();
+                    break;
 
-                    case DIFFICULTY_MEDIUM:
-                        selected_difficulty = METEOR_MEDIUM;
-                        start_survival();
-                        break;
+                case DIFFICULTY_MEDIUM:
+                    selected_difficulty = METEOR_MEDIUM;
+                    start_survival();
+                    break;
 
-                    case DIFFICULTY_HARD:
-                        selected_difficulty = METEOR_HARD;
-                        start_survival();
-                        break;
+                case DIFFICULTY_HARD:
+                    selected_difficulty = METEOR_HARD;
+                    start_survival();
+                    break;
 
-                    case DIFFICULTY_MENU:
-                        game_manager_receive_stop_diffuclty();
-                        break;
+                case DIFFICULTY_MENU:
+                    game_manager_receive_stop_diffuclty();
+                    break;
 
-                    default:
-                        break;
+                default:
+                    break;
                 }
             }
         }
@@ -711,6 +750,13 @@ void game_manager_update(uint32_t opponent_x,
             touch_was_pressed = 0U;
         }
 
+        return;
+    }
+
+    // COUNTDOWN
+    if (current_screen == COUNTDOWN)
+    {
+        update_countdown();
         return;
     }
 
@@ -778,7 +824,8 @@ void game_manager_update(uint32_t opponent_x,
     }
 
     // PAUSED
-    if (current_screen == PAUSED){
+    if (current_screen == PAUSED)
+    {
         if (!loaded_pause_screen)
         {
             loaded_pause_screen = 1U;
@@ -903,11 +950,8 @@ void game_manager_update(uint32_t opponent_x,
                     current_meteor_index = 0;
                     next_warning_index = 0;
 
-                    current_screen = PLAYING;
                     game_init(&game);
-                    lcd_draw_background(game.player1_lives,
-                                        game.player2_lives);
-                    game_timer_start();
+                    start_countdown();
                     break;
 
                 case GAMEOVER_MENU:
