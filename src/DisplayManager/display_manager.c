@@ -64,8 +64,7 @@ void display_draw_menu(void)
 
     // Knop voor verbinden van apparaten
     lcd_draw_rect(35, 115, 250, 35, WHITE);
-    lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
-
+    lcd_draw_string(70, 125, "CONNECT DEVICES", WHITE, BLACK, 2);
     display_draw_menu_buttons();
 }
 
@@ -77,27 +76,25 @@ void display_draw_connection_status(ConnectionStatus status)
     case CONNECTION_CONNECTED:
         if (ir_is_host())
         {
-            lcd_draw_string(10, 10, "O VERBONDEN - Host     ", GREEN, BLACK, 1);
+            lcd_draw_string(10, 10, "O CONNECTED - Host    ", GREEN, BLACK, 1);
         }
         else
         {
-            lcd_draw_string(10, 10, "O VERBONDEN     ", GREEN, BLACK, 1);
+            lcd_draw_string(10, 10, "O CONNECTED           ", GREEN, BLACK, 1);
         }
-        lcd_draw_string(40, 125, "VERBINDING VERBREKEN", WHITE, BLACK, 2);
+        lcd_draw_string(100, 125, "DISCONNECT", WHITE, BLACK, 2);
         break;
 
     case CONNECTION_SEARCHING:
-        lcd_draw_string(10, 10, "O ZOEKEN...     ", YELLOW, BLACK, 1);
-
+        lcd_draw_string(10, 10, "O SEARCHING...        ", YELLOW, BLACK, 1);
         // Knoptekst aanpassen tijdens het zoeken
-        lcd_draw_string(55, 125, "STOP VERBINDEN  ", WHITE, BLACK, 2);
+        lcd_draw_string(124, 125, "CANCEL", WHITE, BLACK, 2);
         break;
 
     default:
-        lcd_draw_string(10, 10, "O NIET VERBONDEN", WHITE, BLACK, 1);
-
+        lcd_draw_string(10, 10, "O NOT CONNECTED       ", WHITE, BLACK, 1);
         // Oorspronkelijke knoptekst herstellen
-        lcd_draw_string(55, 125, "VERBIND APPARATEN", WHITE, BLACK, 2);
+        lcd_draw_string(70, 125, "CONNECT DEVICES", WHITE, BLACK, 2);
         break;
     }
 
@@ -374,12 +371,10 @@ void display_draw_game_over_screen(const GameState *game)
 
     // Knop opnieuw spelen
     lcd_draw_rect(45, 120, 230, 40, WHITE);
-    lcd_draw_string(76, 133, "OPNIEUW SPELEN", WHITE, BLACK, 2);
-
+    lcd_draw_string(100, 133, "PLAY AGAIN", WHITE, BLACK, 2);
     // Knop hoofdmenu
     lcd_draw_rect(45, 180, 230, 40, WHITE);
-    lcd_draw_string(106, 193, "HOOFDMENU", WHITE, BLACK, 2);
-
+    lcd_draw_string(106, 193, "MAIN MENU", WHITE, BLACK, 2);
     player1_direction = PLAYER_RIGHT;
     player2_direction = PLAYER_LEFT;
 }
@@ -408,15 +403,13 @@ void display_draw_pause_screen(void)
     lcd_fill_screen(BLACK);
 
     // Titel pauzescherm
-    lcd_draw_string(106, 40, "PAUZE", YELLOW, BLACK, 3);
-
+    lcd_draw_string(115, 40, "PAUSE", YELLOW, BLACK, 3);
     // Knop voor hervatten
     lcd_draw_rect(45, 85, 230, 40, WHITE);
-    lcd_draw_string(106, 98, "HERVATTEN", WHITE, BLACK, 2);
-
+    lcd_draw_string(124, 98, "RESUME", WHITE, BLACK, 2);
     // Knop voor terugkeren naar hoofdmenu
     lcd_draw_rect(45, 145, 230, 40, WHITE);
-    lcd_draw_string(106, 158, "HOOFDMENU", WHITE, BLACK, 2);
+    lcd_draw_string(106, 158, "MAIN MENU", WHITE, BLACK, 2);
 }
 
 PauseAction display_pause_handle_touch(uint16_t x, uint16_t y)
@@ -544,9 +537,8 @@ void display_draw_highscore_screen(void)
     // Kolomkoppen, met in grijs wat er gemeten wordt
     lcd_draw_string(108, 40, "SURVIVAL", WHITE, BLACK, 2);
     lcd_draw_string(222, 40, "PLUNDER", WHITE, BLACK, 2);
-    lcd_draw_string(143, 58, "TIJD", 0x8410, BLACK, 1);
-    lcd_draw_string(245, 58, "MUNTEN", 0x8410, BLACK, 1);
-
+    lcd_draw_string(143, 58, "TIME", 0x8410, BLACK, 1);
+    lcd_draw_string(248, 58, "COINS", 0x8410, BLACK, 1);
     // Eén rij per moeilijkheid
     draw_highscore_row(70, "EASY", GREEN, HIGH_SCORE_SURVIVAL_EASY, HIGH_SCORE_PLUNDER_EASY);
     draw_highscore_row(108, "NORMAL", 0xFD20, HIGH_SCORE_SURVIVAL_NORMAL, HIGH_SCORE_PLUNDER_NORMAL);
@@ -554,7 +546,7 @@ void display_draw_highscore_screen(void)
 
     // Knop voor terugkeren naar hoofdmenu
     lcd_draw_rect(100, 192, 120, 38, WHITE);
-    lcd_draw_string(119, 204, "< TERUG", WHITE, BLACK, 2);
+    lcd_draw_string(124, 204, "< BACK", WHITE, BLACK, 2);
 }
 HighscoreAction display_highscore_handle_touch(uint16_t x, uint16_t y)
 {
