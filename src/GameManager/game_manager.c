@@ -70,6 +70,13 @@ static void start_countdown(void)
 // Verwerk de countdown zonder de speeltijd te laten lopen
 static void update_countdown(void)
 {
+    // Wacht bij een nieuw spel op de bevestiging van de andere console.
+    if (!countdown_is_resume && ir_is_host() && ir_seed_is_pending())
+    {
+        countdown_start_ms = game_timer_get_system_milliseconds();
+        return;
+    }
+
     uint32_t elapsed = game_timer_get_system_milliseconds() - countdown_start_ms;
 
     if (elapsed >= 3000UL)
@@ -557,18 +564,16 @@ void game_manager_receive_stop_diffuclty(void)
 // Ontvang de meteorietseed van de andere Arduino
 void game_manager_receive_seed(uint16_t seed)
 {
-    // Negeer seedberichten tijdens een actief potje
-    if (current_screen == PLAYING)
+    // Alleen de ontvangende console verwerkt een nieuwe seed.
+    if (ir_is_host())
     {
         return;
     }
-
     game_init(&game);
     meteor_seed = seed;
     meteor_generate_planning(meteor_seed);
 
-    current_meteor_index = 0;
-    next_warning_index = 0;
+    reset_meteor_status();
 
     start_countdown();
 }
@@ -947,8 +952,7 @@ void game_manager_update(uint32_t opponent_x,
                     uint16_t seed = meteor_make_seed(meteor_seed, selected_difficulty);
                     ir_send_seed(seed);
                     meteor_generate_planning(seed);
-                    current_meteor_index = 0;
-                    next_warning_index = 0;
+                    reset_meteor_status();
 
                     game_init(&game);
                     start_countdown();
