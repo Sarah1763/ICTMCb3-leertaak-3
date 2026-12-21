@@ -40,6 +40,8 @@ static volatile IrPlayerState other_state;
 static volatile uint8_t other_state_new = 0;
 static volatile uint16_t received_seed = 0;
 static volatile uint8_t received_seed_new = 0;
+static volatile uint8_t received_seed_valid = 0;
+static volatile uint8_t seed_ack_pending = 0;
 static volatile uint8_t received_command = IR_CMD_NONE;
 static volatile uint8_t last_command_value = 0xFF; // nog niets ontvangen
 
@@ -93,6 +95,18 @@ static uint32_t make_start_frame(uint16_t seed)
     return frame;
 }
 
+// Bevestigingsbericht met de ontvangen seed
+static uint32_t make_start_ack_frame(uint16_t seed)
+{
+    uint32_t frame = 0;
+
+    frame |= (uint32_t)IR_TYPE_START_ACK << IR_TYPE_SHIFT;
+    frame |= (uint32_t)(seed & IR_SEED_MASK) << IR_SEED_SHIFT;
+    frame |= calculate_checksum(frame);
+
+    return frame;
+}
+
 // Commandobericht: pauze, hervatten of stoppen (met volgnummer).
 static uint32_t make_command_frame(uint8_t value)
 {
@@ -112,18 +126,23 @@ static void start_my_turn(void)
 
     ms_without_reply = 0;
 
-    if (seed_pending)
+    if (seed_ack_pending)
     {
-        frame = make_start_frame(seed_to_send); // tot de ander hem heeft
+        frame = make_start_ack_frame(received_seed);
+        seed_ack_pending = 0;
+    }
+    else if (seed_pending)
+    {
+        frame = make_start_frame(seed_to_send);
     }
     else if (command_repeats > 0)
     {
-        frame = make_command_frame(command_to_send); // pauze/hervat/stop
+        frame = make_command_frame(command_to_send);
         command_repeats--;
     }
     else
     {
-        frame = make_state_frame(); // normaal
+        frame = make_state_frame();
     }
 
     ir_transmitter_start(frame, IR_REPLY_DELAY_US);
@@ -150,21 +169,33 @@ void ir_frame_received(uint32_t frame)
             other_state.lives = (frame >> IR_LIVES_SHIFT) & IR_LIVES_MASK;
             other_state.hit = (frame >> IR_HIT_SHIFT) & IR_HIT_MASK;
             other_state_new = 1;
-
-            // De ander heeft de seed: stoppen met het startbericht.
-            if ((frame >> IR_IN_GAME_SHIFT) & IR_IN_GAME_MASK)
-            {
-                seed_pending = 0;
-            }
         }
         else if (type == IR_TYPE_START)
         {
-            // Alleen de eerste keer; een herhaling negeren.
-            if (!in_game)
+            if (!is_host)
             {
-                received_seed = (frame >> IR_SEED_SHIFT) & IR_SEED_MASK;
-                received_seed_new = 1;
-                in_game = 1;
+                uint16_t seed = (frame >> IR_SEED_SHIFT) & IR_SEED_MASK;
+
+                if (!received_seed_valid || received_seed != seed)
+                {
+                    received_seed = seed;
+                    received_seed_new = 1;
+                    received_seed_valid = 1;
+                    in_game = 1;
+                    other_state_new = 0;
+                }
+
+                seed_ack_pending = 1;
+            }
+        }
+        else if (type == IR_TYPE_START_ACK)
+        {
+            uint16_t ack_seed = (frame >> IR_SEED_SHIFT) & IR_SEED_MASK;
+
+            if (is_host && seed_pending && ack_seed == seed_to_send)
+            {
+                seed_pending = 0;
+                other_state_new = 0;
             }
         }
         else if (type == IR_TYPE_COMMAND)
@@ -241,6 +272,8 @@ void ir_disconnect(void)
 
         other_state_new = 0;
         received_seed_new = 0;
+        received_seed_valid = 0;
+        seed_ack_pending = 0;
         received_command = IR_CMD_NONE;
         last_command_value = 0xFF;
     }
@@ -311,6 +344,12 @@ uint8_t ir_get_seed(uint16_t *seed)
     }
 
     return result;
+}
+
+// Controleert of de host nog wacht op een seedbevestiging.
+uint8_t ir_seed_is_pending(void)
+{
+    return seed_pending;
 }
 
 void ir_end_game(void)

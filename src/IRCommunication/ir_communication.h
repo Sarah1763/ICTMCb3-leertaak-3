@@ -10,10 +10,10 @@
  */
 typedef struct
 {
-    uint16_t x;      // 0 t/m 511
-    uint16_t y;      // 0 t/m 255
-    uint8_t  lives;  // 0 t/m 7
-    uint8_t  hit;    // 1 = net geraakt
+    uint16_t x;    // 0 t/m 511
+    uint16_t y;    // 0 t/m 255
+    uint8_t lives; // 0 t/m 7
+    uint8_t hit;   // 1 = net geraakt
 } IrPlayerState;
 
 void ir_init(void);
@@ -32,6 +32,7 @@ uint8_t ir_get_other_state(IrPlayerState *state);
 void ir_send_seed(uint16_t seed);
 
 uint8_t ir_get_seed(uint16_t *seed);
+uint8_t ir_seed_is_pending(void);
 
 void ir_end_game(void);
 
